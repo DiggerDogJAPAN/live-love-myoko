@@ -1,0 +1,224 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/032uha2h0o1dr.js"
+3:I[2971,["$2"],"default"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+6:I[13642,["$2"],"default"]
+c:I[97367,["$2"],"OutletBoundary"]
+d:"$Sreact.suspense"
+f:"ViewportBoundary"
+10:I[97367,["$2"],"$f"]
+12:"MetadataBoundary"
+13:I[97367,["$2"],"$12"]
+15:I[68027,["$2"],"default",1]
+:HL["/_next/static/chunks/12sq2q6jvicfb.css","style"]
+:HL["/_next/static/chunks/2txxmdynf6ccs.css","style"]
+8:X
+a:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":["$Lb",[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/2txxmdynf6ccs.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/_next/static/chunks/1jzkik_dj9vin.js","async":true,"nonce":"$undefined"}]],["$","$Lc",null,{"children":["$","$d",null,{"name":"Next.MetadataOutlet","children":"$@e"}]}]]}],"p":false,"v":null}}]]
+9:[["children",{"s":{"n":"slug","t":"d","k":"green-house-suginosawa","s":[]},"h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$8"},"c":"$Qa"}]]
+7:[["children",{"s":"property","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$8"},"c":"$Q9"}]]
+0:{"P":null,"c":["","property","green-house-suginosawa",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/12sq2q6jvicfb.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/_next/static/chunks/032uha2h0o1dr.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","children":[["$","head",null,{"children":[["$","script",null,{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"{\"@context\":\"https://schema.org\",\"@type\":\"Organization\",\"@id\":\"https://love-live-myoko.com/#organization\",\"name\":\"Love Live Myoko\",\"url\":\"https://love-live-myoko.com\",\"logo\":\"https://love-live-myoko.com/logo.png\",\"founder\":{\"@type\":\"Person\",\"name\":\"David Bolwell\"},\"areaServed\":{\"@type\":\"Place\",\"name\":\"Myoko, Niigata, Japan\"},\"sameAs\":[\"https://www.facebook.com/lovelivemyoko\",\"https://www.instagram.com/lovelivemyoko\"]}"}}],["$","script",null,{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"{\"@context\":\"https://schema.org\",\"@type\":\"LocalBusiness\",\"@id\":\"https://love-live-myoko.com/#localbusiness\",\"name\":\"Love Live Myoko\",\"url\":\"https://love-live-myoko.com\",\"areaServed\":\"Myoko, Niigata, Japan\",\"description\":\"Property sales, property management, accommodation management and relocation assistance in Myoko, Niigata, Japan.\"}"}}],["$","script",null,{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"@id\":\"https://love-live-myoko.com/#website\",\"name\":\"Love Live Myoko\",\"url\":\"https://love-live-myoko.com\"}"}}]]}],["$","body",null,{"children":[["$","$L3",null,{}],["$","main",null,{"className":"layout__main","children":["$","$L4",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}],["$","$L6",null,{}]]}]]}]]}],"p":false,"v":null},"c":"$Q7"},"h":{"r":["$","$1","h",{"children":[null,["$","$L10",null,{"children":"$L11"}],["$","$L13",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$d",null,{"name":"Next.Metadata","children":"$L14"}]}],null]}],null]}],"p":false,"v":null}},"m":"$undefined","G":["$15",[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/12sq2q6jvicfb.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"1795093008561"}
+8:C
+11:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+1a:I[27201,["$2"],"IconMark"]
+16:T1335,{"@context":"https://schema.org","@graph":[{"@type":"Residence","@id":"https://love-live-myoko.com/property/green-house-suginosawa/#property","name":"The Green House, Myoko Suginosawa","description":"An excellent opportunity to acquire an established hospitality property in the heart of Myoko's Suginosawa ski area.\n\nLocated within walking distance of the Myoko Suginohara ski lifts, The Green House combines a recently renovated lodge with a separate building for staff accommodation. Its existing Ryokan/Hotel licence and established guest facilities provide a strong foundation for a year-round accommodation business.","url":"https://love-live-myoko.com/property/green-house-suginosawa/","image":["https://love-live-myoko.com/images/properties/green-house-suginosawa/featured.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-1.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-2.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-3.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-4.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-5.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-6.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-7.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-8.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-9.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-10.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-11.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-12.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-13.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-14.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-15.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-16.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-17.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-18.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-19.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-20.jpg","https://love-live-myoko.com/images/properties/green-house-suginosawa/gallery-21.jpg"],"offers":{"@type":"Offer","price":98000000,"priceCurrency":"JPY","url":"https://love-live-myoko.com/property/green-house-suginosawa/","availability":"https://schema.org/InStock"},"address":{"@type":"PostalAddress","addressLocality":"Myoko Kogen","addressRegion":"Niigata","addressCountry":"JP"},"numberOfBedrooms":6,"numberOfBathroomsTotal":3,"floorSize":{"@type":"QuantitativeValue","value":260,"unitCode":"MTK"},"amenityFeature":[{"@type":"LocationFeatureSpecification","name":"Turnkey","value":true},{"@type":"LocationFeatureSpecification","name":"Furnished","value":true},{"@type":"LocationFeatureSpecification","name":"Parking","value":true},{"@type":"LocationFeatureSpecification","name":"Onsen Nearby","value":true},{"@type":"LocationFeatureSpecification","name":"Staff Accommodation","value":true},{"@type":"LocationFeatureSpecification","name":"City Gas","value":true},{"@type":"LocationFeatureSpecification","name":"Septic","value":true}],"broker":{"@id":"https://love-live-myoko.com/#organization"},"sameAs":["https://maps.app.goo.gl/Ke6Phep5c9EcNJtz5"]},{"@type":"WebPage","@id":"https://love-live-myoko.com/property/green-house-suginosawa/#webpage","url":"https://love-live-myoko.com/property/green-house-suginosawa/","name":"The Green House, Myoko Suginosawa","description":"An excellent opportunity to acquire an established hospitality property in the heart of Myoko's Suginosawa ski area.\n\nLocated within walking distance of the Myoko Suginohara ski lifts, The Green House combines a recently renovated lodge with a separate building for staff accommodation. Its existing Ryokan/Hotel licence and established guest facilities provide a strong foundation for a year-round accommodation business.","mainEntity":{"@id":"https://love-live-myoko.com/property/green-house-suginosawa/#property"},"isPartOf":{"@id":"https://love-live-myoko.com/#website"}},{"@type":"BreadcrumbList","@id":"https://love-live-myoko.com/property/green-house-suginosawa/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://love-live-myoko.com/"},{"@type":"ListItem","position":2,"name":"Properties","item":"https://love-live-myoko.com/properties/"},{"@type":"ListItem","position":3,"name":"The Green House, Myoko Suginosawa","item":"https://love-live-myoko.com/property/green-house-suginosawa/"}]}]}b:["$","main",null,{"className":"ixiEqG_page","children":[["$","script",null,{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"$16"}}],"$L17","$L18","$L19"]}]
+e:null
+14:[["$","title","0",{"children":"The Green House, Myoko Suginosawa"}],["$","meta","1",{"name":"description","content":"An excellent opportunity to acquire an established hospitality property in the heart of Myoko's Suginosawa ski area.\n\nLocated within walking distance of the Myoko Suginohara ski lifts, The Green House combines a recently renovated lodge with a separate building for staff accommodation. Its existing Ryokan/Hotel licence and established guest facilities provide a strong foundation for a year-round accommodation business."}],["$","link","2",{"rel":"icon","href":"/favicon.ico?favicon.2vob68tjqpejf.ico","sizes":"256x256","type":"image/x-icon"}],["$","$L1a","3",{}]]
+1b:"/_next/static/chunks/1jzkik_dj9vin.js"
+1c:I[22016,["$2","$1b"],""]
+17:["$","div",null,{"className":"ixiEqG_coverFrame","children":[["$","div",null,{"className":"ixiEqG_cover","style":{"backgroundImage":"url(/images/properties/green-house-suginosawa/featured.jpg)"}}],false]}]
+1d:T2dc3,<p>The Green House is a six-bedroom lodge located in Suginosawa Village, Myoko, just a 10-minute walk from the Myoko Suginohara ski lifts. With convenient access to the ski slopes and the ability to ski and walk back towards the property, it offers an attractive opportunity to operate an accommodation business in Myoko.</p>
+<p>Originally built in 1973 and renovated in 2022 and 2025, the main lodge offers 264.87 m&sup2; across two floors. The sale also includes a separate two-storey building next door, currently used as staff accommodation.</p>
+<p>The property holds a full Ryokan/Hotel licence, granted in November 2023, allowing year-round accommodation operations without the 180-night limit associated with residential minpaku. A new owner will need to transfer or reapply for the accommodation licence.</p>
+<h3>Main Lodge</h3>
+<p>The two-storey timber-framed lodge features six bedrooms, shared bathing facilities, two lounges, a spacious kitchen and a dedicated ski equipment drying room.</p>
+<h4>Ground Floor</h4>
+<ul>
+<li>One guest bedroom</li>
+<li>Reception area and guest lounge (21.53 m&sup2;)</li>
+<li>Large kitchen connected to the lounge</li>
+<li>Dedicated ski and equipment drying room (8.69 m&sup2;)</li>
+<li>Shared shower and changing facilities</li>
+<li>Toilet facilities</li>
+<li>Washing machine storage cupboard</li>
+</ul>
+<h4>First Floor (Upper Level)</h4>
+<ul>
+<li>Five guest bedrooms</li>
+<li>Shared bathing and changing facilities</li>
+<li>Two toilets and washroom</li>
+</ul>
+<p>The lodge has two shower rooms and three toilets in total, together with communal areas suitable for guest accommodation.</p>
+<h3>Adjacent Staff Accommodation</h3>
+<p>A second two-storey building immediately next to the main lodge is included in the sale. Currently used as staff accommodation, it provides valuable additional space for managing a hospitality business.</p>
+<ul>
+<li>Address: 2976-2 Suginosawa, Myoko City</li>
+<li>Building floor area: 117.98 m&sup2;</li>
+<li>Two-storey construction</li>
+<li>Land area: 83.00 m&sup2;</li>
+<li>Freehold land ownership</li>
+<li>Currently used as staff accommodation</li>
+</ul>
+<h3>Property Specifications</h3>
+<table style="width: 100%; text-align: left; border: 1px solid #d6e0da; border-collapse: collapse;">
+<tbody>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Location</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">2968 Suginosawa, Myoko City, Niigata</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Property Type</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Licensed lodge with adjacent staff accommodation</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Main Building Area</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">264.87 m&sup2;</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Ground Floor</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">135.62 m&sup2;</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Upper Floor</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">129.25 m&sup2;</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Registered Land Area</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">201 m&sup2;</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Measured Land Area</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">301.68 m&sup2;</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Construction</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Two-storey timber frame</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Year Built</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">1973</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Renovated</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">2022 and 2025</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Ownership</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Freehold</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Building Coverage Ratio</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">70%</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Floor Area Ratio</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">200%</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Zoning</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">City planning area, no area division or designated use zone</td>
+</tr>
+</tbody>
+</table>
+<p>The main building has a galvanized steel batten-seam roof and a combination of wooden clapboard and fire-resistant exterior siding.</p>
+<h3>Accommodation Licence &amp; Safety</h3>
+<p>The Green House received its full Ryokan/Hotel licence on 17 November 2023. The property's change of use was reported under Article 12(5) of the Building Standards Act and received by the Niigata Prefecture Joetsu Regional Office on 25 September 2023.</p>
+<table style="width: 100%; text-align: left; border: 1px solid #d6e0da; border-collapse: collapse;">
+<tbody>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Licence Type</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Ryokan/Hotel</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Licence Number</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">新潟県上保 第4-27号</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Licence Granted</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">17 November 2023</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Architect</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Kanazawa Sekkei Co., Ltd.</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Fire Alarm</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Small-scale automatic fire alarm system</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Emergency Lighting</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Installed</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Exit Signs</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Installed</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Fire Extinguishers</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Installed</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Fire-Rated Partitions</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Installed</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Evacuation Routes</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Two marked routes to the city road</td>
+</tr>
+</tbody>
+</table>
+<h3>Utilities &amp; Facilities</h3>
+<table style="width: 100%; text-align: left; border: 1px solid #d6e0da; border-collapse: collapse;">
+<tbody>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Water</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Municipal water supply</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Gas</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">City gas</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Heating</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Kerosene heating from outdoor tank and AC units</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Sewage</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Combined septic tank rated for 30 people</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Ski Facilities</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Dedicated drying and equipment room</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Parking</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Approximately 4 vehicles on land rented from a neighbour</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Snow Clearing</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Roof perimeter clearing required</td>
+</tr>
+<tr>
+<th style="text-align: left; background-color: #eef4f0; padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Winter Access</th>
+<td style="padding: 10px 12px; border-bottom: 1px solid #d6e0da;">Approximately 30 m shared footpath with snow-clearing drainage</td>
+</tr>
+</tbody>
+</table>
+<h3>Location &amp; Accessibility</h3>
+<p>Suginosawa is a traditional village at the base of Myoko Suginohara Ski Resort. The property is within walking distance of the ski lifts and offers a convenient location for winter sports visitors.</p>
+<ul>
+<li>Myoko Suginohara Romance Chairlift &ndash; Approximately 10 minutes on foot</li>
+<li>Naena-no-yu Onsen &ndash; Approximately 2 minutes by car</li>
+<li>7-Eleven &ndash; Approximately 10 minutes by car</li>
+<li>Daiichi Supermarket &ndash; Approximately 12 minutes by car</li>
+<li>Myoko Kogen Railway Station &ndash; Approximately 12 minutes by car</li>
+</ul>
+<h3>Business Opportunity</h3>
+<p>The Green House presents an opportunity to acquire an existing licensed accommodation property close to Myoko Suginohara Ski Resort, together with a separate building for staff accommodation.</p>
+<p>With six guest bedrooms, spacious communal areas, practical ski facilities, renovations completed in 2022 and 2025, and established accommodation infrastructure, the property offers a strong foundation for continued lodge operations, subject to the necessary licence transfer or reapplication.</p>18:["$","div",null,{"className":"layout__container section","children":["$","div",null,{"className":"ixiEqG_wideProse","children":[["$","$L1c",null,{"href":"/properties","className":"button button--secondary u-mb-8","children":"← Back to Listings"}],["$","div",null,{"className":"u-mb-8","children":[["$","span",null,{"className":"text--xs u-mb-2 ixiEqG_eyebrow","children":["lodge"," • ","Myoko Kogen"]}],["$","h1",null,{"className":"u-mb-2","children":"The Green House, Myoko Suginosawa"}],["$","p",null,{"className":"text--lead ixiEqG_detailPrice","children":["¥ ","98,000,000"]}]]}],["$","p",null,{"className":"text--lead u-mb-8 ixiEqG_summary","children":"An excellent opportunity to acquire an established hospitality property in the heart of Myoko's Suginosawa ski area.\n\nLocated within walking distance of the Myoko Suginohara ski lifts, The Green House combines a recently renovated lodge with a separate building for staff accommodation. Its existing Ryokan/Hotel licence and established guest facilities provide a strong foundation for a year-round accommodation business."}],["$","div",null,{"className":"u-mb-8 ixiEqG_facts","children":[["$","div",null,{"children":[["$","span",null,{"className":"text--xs ixiEqG_factLabel","children":"Status"}],["$","strong",null,{"style":{"textTransform":"capitalize","color":"var(--color-accent-primary)"},"children":"for sale"}]]}],["$","div",null,{"children":[["$","span",null,{"className":"text--xs ixiEqG_factLabel","children":"Bedrooms"}],["$","strong",null,{"children":6}]]}],["$","div",null,{"children":[["$","span",null,{"className":"text--xs ixiEqG_factLabel","children":"Toilets"}],["$","strong",null,{"children":3}]]}],["$","div",null,{"children":[["$","span",null,{"className":"text--xs ixiEqG_factLabel","children":"Floor Area"}],["$","strong",null,{"children":[260," m²"]}]]}],["$","div",null,{"children":[["$","span",null,{"className":"text--xs ixiEqG_factLabel","children":"Land Area"}],["$","strong",null,{"children":[201," m²"]}]]}]]}],["$","div",null,{"className":"u-mb-12","children":[["$","h3",null,{"className":"u-mb-4","children":"Overview"}],["$","div",null,{"className":"section__content ixiEqG_proseText","dangerouslySetInnerHTML":{"__html":"$1d"}}]]}],"$L1e","$L1f","$L20","$L21"]}]}]
+19:["$","section",null,{"className":"section section--muted ixiEqG_divider","children":["$","div",null,{"className":"layout__container","children":["$","div",null,{"className":"u-text-center","children":["$","div",null,{"className":"stack stack--lg","children":[["$","h2",null,{"children":"Interested in this property?"}],["$","p",null,{"className":"text--lead ixiEqG_ctaCopy","children":"We'd love to show you around. Contact us for more details or to schedule a viewing."}],["$","div",null,{"className":"ixiEqG_actions","children":["$","a",null,{"href":"mailto:info@love-live-myoko.com?subject=Enquiry: The Green House, Myoko Suginosawa","className":"button button--primary","children":"Enquire About This Property"}]}]]}]}]}]}]
+22:I[96435,["$2","$1b"],"default"]
+1e:["$","div",null,{"className":"u-mb-16","children":[["$","h3",null,{"className":"u-mb-6","children":"Amenities"}],["$","div",null,{"className":"ixiEqG_buttons","children":[["$","span","0",{"className":"ixiEqG_tag","children":"Turnkey"}],["$","span","1",{"className":"ixiEqG_tag","children":"Furnished"}],["$","span","2",{"className":"ixiEqG_tag","children":"Parking"}],["$","span","3",{"className":"ixiEqG_tag","children":"Onsen Nearby"}],["$","span","4",{"className":"ixiEqG_tag","children":"Staff Accommodation"}],["$","span","5",{"className":"ixiEqG_tag","children":"City Gas"}],["$","span","6",{"className":"ixiEqG_tag","children":"Septic"}]]}]]}]
+1f:["$","div",null,{"className":"u-mb-16","children":[["$","h3",null,{"className":"u-mb-4","children":"Area & Access"}],["$","p",null,{"className":"ixiEqG_proseText","children":"Suginosawa is a traditional mountain village at the base of Myoko Suginohara Ski Resort, one of the area's most popular winter destinations. Known for its long ski runs, excellent powder snow and spectacular views, Suginohara offers a quieter, more relaxed atmosphere than the bustling Akakura resorts.\n\nThe village provides convenient access to the ski slopes, with traditional Japanese charm and nearby hot springs. Its location also makes it an excellent base for exploring Myoko's other ski resorts, making Suginosawa particularly attractive to skiers, snowboarders and winter holidaymakers."}]]}]
+20:["$","div",null,{"className":"u-mb-12","children":[["$","h3",null,{"className":"u-mb-4","children":"Location"}],["$","p",null,{"className":"u-mb-6 ixiEqG_text","children":"Myoko Kogen"}],["$","a",null,{"href":"https://maps.app.goo.gl/Ke6Phep5c9EcNJtz5","target":"_blank","rel":"noopener noreferrer","className":"button button--primary","children":"View on Google Maps"}]]}]
+21:["$","div",null,{"className":"u-mt-12","children":[["$","h3",null,{"className":"u-mb-6","children":"Gallery"}],["$","$L22",null,{"gallery":[{"directus_files_id":"fb1ee5d3-f14b-4889-9aca-f32de9eb12d4"},{"directus_files_id":"e428a5ff-d0d4-4d65-9ec6-40ea84ef99e3"},{"directus_files_id":"80528255-5eb3-4876-84eb-688b3b481e1b"},{"directus_files_id":"715e9871-a023-4f32-82d6-fae20e5a2ec3"},{"directus_files_id":"44e57ae5-98f6-4881-b27e-ec76ce643da8"},{"directus_files_id":"fed72c9c-61f9-4fdd-802b-8ba278b6b203"},{"directus_files_id":"aa973c54-f93b-4964-be0a-508ec63a8c19"},{"directus_files_id":"b3e23004-42d1-4e80-b53a-8d727785e3dd"},{"directus_files_id":"00f8a607-ffc5-4ce3-8ad3-f835662336dd"},{"directus_files_id":"116e9039-e7c1-4f85-96b4-da772c516004"},{"directus_files_id":"7d66d1ca-9cc1-401f-98ee-b912e9ee1c81"},{"directus_files_id":"862f59e7-03ae-4464-b0f1-0318fba96900"},{"directus_files_id":"ed673d43-39e0-4d55-800a-f167520a5a78"},{"directus_files_id":"58c8aed4-b188-48ea-9587-3259780b63a2"},{"directus_files_id":"495970b9-d28b-42f4-ba90-76fdacad5709"},{"directus_files_id":"ea62571a-2712-4a72-8ba0-25100aeafafb"},{"directus_files_id":"c225f487-330c-438c-8e4a-fc56da84ee93"},{"directus_files_id":"c3f46242-ec8b-4293-8767-753821b2d523"},{"directus_files_id":"bd1ad4fe-3e3d-4b24-afe7-0e0c313c64c7"},{"directus_files_id":"e394682c-2d22-4971-878d-e679455f1cc5"},{"directus_files_id":"cac2b01a-e7a4-4c4e-82a7-9dfeaf54601a"}],"featuredImageId":"e1f07eb6-ad04-48a2-896e-3fb730d17940","title":"The Green House, Myoko Suginosawa","slug":"green-house-suginosawa","sold":false}]]}]
