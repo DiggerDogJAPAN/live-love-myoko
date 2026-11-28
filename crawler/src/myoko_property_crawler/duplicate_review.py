@@ -1,12 +1,15 @@
 """Cross-source duplicate evidence only: never merge identities or guess ownership."""
-from dataclasses import dataclass,replace
+from dataclasses import replace
 import re,json
 from .normalize import clean_text
+from .models import ListingStatus, AvailabilityStatus
+from .portal_scope import SOURCE_MUNICIPALITIES, portal_address_eligible
 
 
 def full_address(value):
     if not value:return None
-    s=clean_text(value);s=re.sub(r'^(?:新潟県|長野県)','',s);s=s.replace('大字','')
+    s = re.sub(r'^〒?\s*[0-9]{3}-[0-9]{4}\s*', '', clean_text(value))
+    s = re.sub(r'^(?:新潟県|長野県)', '', s).replace('大字', '')
     s=re.sub(r'[‐‑−ー－]', '-', s);s=re.sub(r'([0-9])(?:丁目|番地|番|号)',r'\1-',s);s=re.sub(r'\s','',s).strip('-')
     return s if re.search(r'[0-9]',s) else None
 
@@ -14,7 +17,13 @@ def full_address(value):
 def candidates(prop,others):
     matches=[]
     for old in others:
-        if prop.identity==old.identity or prop.municipality!=old.municipality:continue
+        if prop.identity == old.identity or prop.municipality != old.municipality:
+            continue
+        if prop.municipality == 'Joetsu' and (
+            old.listing_status != ListingStatus.ACTIVE or old.availability_status != AvailabilityStatus.ACTIVE
+            or (old.source_key in SOURCE_MUNICIPALITIES and not portal_address_eligible(old))
+        ):
+            continue
         a,b=full_address(prop.address),full_address(old.address)
         exact=bool(a and b and a==b)
         areas=all(x is not None and x==y for x,y in ((prop.land_area_sqm,old.land_area_sqm),(prop.building_area_sqm,old.building_area_sqm)))

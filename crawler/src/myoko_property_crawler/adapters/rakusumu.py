@@ -3,8 +3,15 @@ import re
 from urllib.parse import urlsplit,urljoin,parse_qs,urlencode
 from .portal_common import tree,text,fields,Card,Page,price,normalize,photo
 SOURCE='rakusumu';BASE='https://www.rakusumu.com'
-QUERY=urlencode([('area[]','15217'),('sort','NEW')])
-INDEXES=tuple(BASE+'/sale/area/list/'+kind+'?'+QUERY for kind in ('3','4'))
+AREA_CODES = {'15217': 'Myoko', '15222': 'Joetsu'}
+
+
+def index_query(area_code):
+    return urlencode([('area[]', area_code), ('sort', 'NEW')])
+
+
+INDEXES = tuple(f'{BASE}/sale/area/list/{kind}?{index_query(code)}'
+                for code in AREA_CODES for kind in ('3', '4'))
 
 def listing(url):
     u=urlsplit(url)
@@ -14,19 +21,27 @@ def listing(url):
     return m[1]
 
 def index_page(url):
-    u=urlsplit(url);q=parse_qs(u.query)
+    u=urlsplit(url);q=parse_qs(u.query, keep_blank_values=True)
+    areas = q.get('area[]', [])
     m=re.fullmatch(r'/sale/area/list/([34])(?:/([0-9]+))?',u.path)
-    if u.scheme!='https' or u.netloc!='www.rakusumu.com' or u.fragment or not m or q!={'area[]':['15217'],'sort':['NEW']}:raise ValueError('Rakusumu pagination lost city/category scope')
+    if (u.scheme != 'https' or u.netloc != 'www.rakusumu.com' or u.fragment or not m
+            or len(areas) != 1 or areas[0] not in AREA_CODES or q != {'area[]': areas, 'sort': ['NEW']}):
+        raise ValueError('Rakusumu pagination lost city/category scope')
     offset=int(m[2] or 0)
     if offset%20 or offset>1000:raise ValueError('Rakusumu page ceiling exceeded')
-    return m[1],offset//20+1
+    return m[1],offset//20+1,areas[0]
 
 def page_url(url,page):
-    kind,_=index_page(url)
-    return BASE+'/sale/area/list/'+kind+('/'+str((page-1)*20) if page>1 else '')+'?'+QUERY
+    kind, _, area_code = index_page(url)
+    return BASE+'/sale/area/list/'+kind+('/'+str((page-1)*20) if page>1 else '')+'?'+index_query(area_code)
+
+
+def index_municipalities(url):
+    _, _, area_code = index_page(url)
+    return frozenset({AREA_CODES[area_code]})
 
 def parse_index(html,url):
-    kind,current=index_page(url);root=tree(html);nodes=list(root.walk());totals=set()
+    kind,current,_=index_page(url);root=tree(html);nodes=list(root.walk());totals=set()
     for n in nodes:
         if n.has_class('num'):
             m=re.search(r'([0-9,]+)件.*該当',text(n))

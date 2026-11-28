@@ -25,17 +25,12 @@ def is_customer_eligible(prop: Property) -> bool:
         return False
     if prop.source_key == 'joetsu_akiya_bank' and prop.source_property_id == '5-34':
         return False
-    if prop.source_key in {'suumo','rakusumu'}:
-        from .portal_scope import APPROVED_MUNICIPALITIES
-        if prop.municipality not in APPROVED_MUNICIPALITIES:return False
-        from .adapters.portal_common import geographic_scope
-        municipality,scope,_=geographic_scope(prop.address)
-        if scope!='verified' or municipality!=prop.municipality:
+    if prop.source_key in {'suumo', 'rakusumu'}:
+        from .portal_scope import portal_address_eligible
+        facts = prop.source_facts or {}
+        if (not portal_address_eligible(prop) or facts.get('residential_building_verified') != 'true'
+                or facts.get('duplicate_review_pending') == 'true'):
             return False
-    if prop.source_key in {'suumo','rakusumu'} and (prop.source_facts or {}).get('residential_building_verified')!='true':
-        return False
-    if prop.source_key in {'suumo','rakusumu'} and (prop.source_facts or {}).get('duplicate_review_pending')=='true':
-        return False
     label = prop.source_status_ja
     if label is None or prop.source_key in {'suumo','rakusumu'} and label in {'販売中','公開中'}:
         return True

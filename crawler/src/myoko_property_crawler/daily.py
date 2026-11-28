@@ -54,8 +54,8 @@ def apply_live(connection, state, *, client=None, source_key=SOURCE):
         columns=[f.name for f in fields(Property) if f.name not in ('source_agency_name','source_website')]
         rows=connection.execute('SELECT '+','.join('p.'+c for c in columns)+',s.agency_name AS source_agency_name,s.website AS source_website FROM crawler.properties p JOIN crawler.sources s USING(source_key) WHERE p.source_key<>%s',(source_key,)).fetchall()
         others=tuple(Property(**dict(row)) for row in rows)
-        from .portal_scope import APPROVED_MUNICIPALITIES
-        current=tuple(p for p in result.reconciliation.state.properties if p.municipality in APPROVED_MUNICIPALITIES)
+        from .portal_scope import SOURCE_MUNICIPALITIES
+        current=tuple(p for p in result.reconciliation.state.properties if p.municipality in SOURCE_MUNICIPALITIES[source_key])
         reviewed={p.identity:p for p in annotate(current,others)}
         state=replace(result.reconciliation.state,properties=tuple(reviewed.get(p.identity,p) for p in result.reconciliation.state.properties))
     else:

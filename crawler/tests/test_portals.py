@@ -7,6 +7,7 @@ from decimal import Decimal
 from myoko_property_crawler.adapters import suumo,rakusumu
 from myoko_property_crawler.adapters.portal_common import Card,price,area,location,photo,availability
 from myoko_property_crawler.portal_live import crawl_portal,PortalClient
+from myoko_property_crawler.portal_scope import JOETSU_SCOPE_VERSION
 from myoko_property_crawler.duplicate_review import candidates,annotate
 from myoko_property_crawler.changes import State,reconcile
 from myoko_property_crawler.adapters.base import CrawlBatch
@@ -171,26 +172,111 @@ class PortalTests(TestCase):
                     with self.assertRaises(ValueError):c.start()
                     read.assert_not_called()
 
-    def test_portal_customer_scope_is_myoko_shinano_only(self):
-        for a in (suumo,rakusumu):
-            self.assertTrue(is_customer_eligible(self.property(a,address='新潟県妙高市月岡2-1')))
-            self.assertTrue(is_customer_eligible(self.property(a,address='長野県上水内郡信濃町野尻100')))
-            for address in ('新潟県上越市高田区1','長野県上水内郡飯綱町倉井100'):
-                self.assertFalse(is_customer_eligible(self.property(a,address=address)))
-        with self.assertRaises(ValueError):rakusumu.index_page('https://www.rakusumu.com/sale/area/list/4?area%5B%5D=15222&sort=NEW')
-        self.assertTrue(all('sc_joetsu' not in u for u in suumo.INDEXES))
+    def test_portal_customer_scope_requires_fresh_joetsu_and_matching_address(self):
+        myoko = self.property()
+        shinano = self.property(address='長野県上水内郡信濃町野尻100')
+        shinano = replace(shinano, original_listing_url=shinano.original_listing_url.replace(
+            'niigata/sc_myoko', 'nagano/sc_kamiminochigun'))
+        self.assertTrue(is_customer_eligible(myoko))
+        self.assertTrue(is_customer_eligible(shinano))
+        self.assertFalse(is_customer_eligible(self.property(rakusumu, address='信濃町野尻100')))
+        for adapter in (suumo, rakusumu):
+            joetsu = self.property(adapter, address='新潟県上越市高田1')
+            joetsu = replace(joetsu, original_listing_url=joetsu.original_listing_url.replace('sc_myoko', 'sc_joetsu'))
+            self.assertFalse(is_customer_eligible(joetsu))
+            refreshed = replace(joetsu, source_facts={**joetsu.source_facts,
+                                'portal_scope_version': JOETSU_SCOPE_VERSION})
+            self.assertTrue(is_customer_eligible(refreshed))
+            self.assertFalse(is_customer_eligible(replace(refreshed, address='新潟県長岡市上越市通り1')))
+            self.assertFalse(is_customer_eligible(replace(refreshed, availability_status='under_negotiation')))
+            self.assertFalse(is_customer_eligible(self.property(adapter, address='長野県上水内郡飯綱町倉井100')))
+        self.assertFalse(is_customer_eligible(replace(refreshed, listing_status='not_found')))
 
-    def test_narrower_crawl_preserves_out_of_scope_records_exactly(self):
+    def test_joetsu_sale_indices_and_pagination_remain_scoped(self):
+        urls = [u for u in suumo.INDEXES if 'sc_joetsu' in u]
+        self.assertEqual(len(urls), 2)
+        for url in urls:
+            self.assertEqual(suumo.index_municipalities(url), {'Joetsu'})
+            self.assertEqual(suumo.index_page(url + '?page=2'), 2)
+        rakusumu_urls = [u for u in rakusumu.INDEXES if '15222' in u]
+        self.assertEqual(len(rakusumu_urls), 2)
+        for url in rakusumu_urls:
+            next_page = rakusumu.page_url(url, 2)
+            self.assertEqual(rakusumu.index_municipalities(next_page), {'Joetsu'})
+            self.assertIn('/20?area%5B%5D=15222&sort=NEW', next_page)
+        with self.assertRaises(ValueError):
+            rakusumu.index_page(rakusumu_urls[0].replace('15222', '20583'))
+
+    def test_joetsu_refresh_reuses_identity_and_protects_other_municipalities(self):
         from myoko_property_crawler.adapters.portal_common import Page
-        from myoko_property_crawler.portal_live import ADAPTERS
-        base=self.property();archived=tuple(replace(base,source_property_id=str(91000000+i),original_listing_url='https://suumo.jp/chukoikkodate/niigata/sc_joetsu/nc_'+str(91000000+i)+'/',municipality='Joetsu',address='新潟県上越市高田区'+str(i)) for i in range(20))
-        state=State((base,)+archived)
-        cards=(replace(card(suumo),address='新潟県妙高市月岡2-1'),replace(card(suumo,'90000002'),address='長野県上水内郡飯綱町倉井100'))
-        page=Page(cards,2,(1,));client=Mock();client.fetch.return_value='mock HTML';client.detail.return_value='mock detail'
-        with patch.object(suumo,'INDEXES',(suumo.INDEXES[0],)),patch.object(suumo,'parse_index',return_value=page),patch.object(suumo,'parse_detail',side_effect=lambda c,h,d:replace(base,last_checked_at=d)):
-            result=crawl_portal(state,source='suumo',client=client)
-        self.assertEqual(client.detail.call_count,1)
-        current=result.reconciliation.state.properties
-        self.assertEqual(len(current),21)
-        self.assertEqual(tuple(p for p in current if p.municipality=='Joetsu'),archived)
-        self.assertEqual(result.reconciliation.marked_not_found,0)
+
+        base = self.property(address='新潟県上越市高田1')
+        base = replace(base, original_listing_url=base.original_listing_url.replace('sc_myoko', 'sc_joetsu'))
+        stale = replace(base, source_property_id='91000001',
+                        original_listing_url=base.original_listing_url.replace('90000001', '91000001'))
+        archived = replace(base, source_property_id='91000002', municipality='Iizuna Town',
+                           address='長野県上水内郡飯綱町倉井3',
+                           original_listing_url=base.original_listing_url.replace('niigata/sc_joetsu/nc_90000001',
+                                                              'nagano/sc_kamiminochigun/nc_91000002'))
+        state = State((base, stale, archived))
+        page = Page((replace(card(suumo), url=base.original_listing_url, address=base.address),), 1, (1,))
+        url = next(u for u in suumo.INDEXES if 'sc_joetsu' in u)
+        client = Mock()
+        client.fetch.return_value = 'mock HTML'
+        client.detail.return_value = 'mock detail'
+        with patch.object(suumo, 'INDEXES', (url,)), patch.object(suumo, 'parse_index', return_value=page), patch.object(
+                suumo, 'parse_detail', side_effect=lambda c, h, observed: replace(
+                    base, last_checked_at=observed, asking_price_jpy=900000)):
+            result = crawl_portal(state, source='suumo', client=client).reconciliation
+        refreshed, missing, retained = result.state.properties
+        self.assertEqual(refreshed.identity, base.identity)
+        self.assertEqual(refreshed.first_discovered_at, base.first_discovered_at)
+        self.assertTrue(is_customer_eligible(refreshed))
+        self.assertEqual(len(result.price_changes), 1)
+        self.assertEqual(missing.listing_status.value, 'not_found')
+        self.assertFalse(is_customer_eligible(missing))
+        self.assertEqual(retained, archived)
+
+        complete_state = State((refreshed, replace(stale, source_facts=refreshed.source_facts)))
+        with patch.object(suumo, 'INDEXES', (url,)), patch.object(suumo, 'parse_index', return_value=page), patch.object(
+                suumo, 'parse_detail', side_effect=lambda c, h, observed: replace(base, last_checked_at=observed)):
+            with self.assertRaisesRegex(ValueError, 'Joetsu portal disappearance'):
+                crawl_portal(complete_state, source='suumo', client=client)
+
+    def test_joetsu_duplicate_review_preserves_identity_and_ignores_stale_competitors(self):
+        base = self.property(rakusumu, address='上越市高田1')
+        base = replace(base, source_facts={**base.source_facts, 'portal_scope_version': JOETSU_SCOPE_VERSION})
+        s = self.property(address='〒943-0000 新潟県上越市高田1')
+        s = replace(s, original_listing_url=s.original_listing_url.replace('sc_myoko', 'sc_joetsu'))
+        self.assertFalse(candidates(base, [s]))
+        refreshed = replace(s, source_facts={**s.source_facts, 'portal_scope_version': JOETSU_SCOPE_VERSION})
+        self.assertTrue(candidates(base, [refreshed]))
+        self.assertFalse(candidates(base, [replace(refreshed, listing_status='not_found')]))
+        withheld, = annotate([base], [refreshed])
+        self.assertEqual(withheld.identity, base.identity)
+        self.assertFalse(is_customer_eligible(withheld))
+
+
+    def test_unverified_rakusumu_joetsu_address_is_held_without_republishing_old_facts(self):
+        from myoko_property_crawler.adapters.portal_common import Page, UnverifiedPortalAddress
+
+        old = self.property(rakusumu, address='上越市高田1')
+        c = card(rakusumu, '99999-900002')
+        other = replace(old, source_property_id=c.identifier, original_listing_url=c.url)
+        url = next(u for u in rakusumu.INDEXES if '15222' in u)
+        page = Page((card(rakusumu), c), 2, (1,))
+        client = Mock()
+        def parse_detail(candidate, html, observed):
+            if candidate.identifier == old.source_property_id:
+                raise UnverifiedPortalAddress('Unverified property municipality')
+            return replace(other, last_checked_at=observed)
+        with patch.object(rakusumu, 'INDEXES', (url,)), patch.object(rakusumu, 'parse_index', return_value=page), patch.object(
+                rakusumu, 'parse_detail', side_effect=parse_detail):
+            result = crawl_portal(State((old,)), source='rakusumu', client=client)
+        quarantined, fresh = result.reconciliation.state.properties
+        self.assertEqual(quarantined.first_discovered_at, old.first_discovered_at)
+        self.assertEqual(quarantined.address, old.address)
+        self.assertEqual(quarantined.availability_status.value, 'unknown')
+        self.assertFalse(is_customer_eligible(quarantined))
+        self.assertTrue(is_customer_eligible(fresh))
+        self.assertIn('unverified; withheld', result.warnings[0])

@@ -134,12 +134,16 @@ def photo(source,identifier,candidate):
     return candidate
 
 
+class UnverifiedPortalAddress(ValueError):
+    """The identified detail page did not establish a covered municipality."""
+
+
 def normalize(source,card,values,checked,thumbnail=None,label=None):
     from ..sources import SOURCES
     address=(values.get('物件所在地') if source=='rakusumu' else values.get('所在地')) or values.get('住所') or card.address
     address=re.sub(r'\s*\[.*$', '',address or '').strip() or None
     _,scope,_=geographic_scope(address)
-    if scope=='unverified':raise ValueError('Unverified property municipality; hold snapshot for review')
+    if scope=='unverified':raise UnverifiedPortalAddress('Unverified property municipality')
     municipality,neighbourhood,english=location(address)
     if scope=='outside_coverage':return None
     construction=values.get('完成時期(築年月)') or values.get('完成時期（築年月）') or values.get('築年月')

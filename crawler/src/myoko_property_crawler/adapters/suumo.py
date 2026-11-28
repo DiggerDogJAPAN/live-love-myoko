@@ -4,7 +4,11 @@ from urllib.parse import urlsplit,urljoin,parse_qs,urlunsplit
 from .portal_common import tree,text,fields,Card,Page,price,normalize,photo
 SOURCE='suumo'
 BASE='https://suumo.jp'
-CITY_PATHS=('niigata/sc_myoko','nagano/sc_kamiminochigun')
+CITY_PATHS = {
+    'niigata/sc_myoko': frozenset({'Myoko'}),
+    'niigata/sc_joetsu': frozenset({'Joetsu'}),
+    'nagano/sc_kamiminochigun': frozenset({'Shinano Town', 'Iizuna Town'}),
+}
 INDEXES=tuple(BASE+'/'+category+'/'+city+'/' for category in ('chukoikkodate','ikkodate') for city in CITY_PATHS)
 
 def listing(url):
@@ -14,6 +18,15 @@ def listing(url):
     if not m:raise ValueError('Not a covered SUUMO house listing')
     return m[1]
 
+def listing_municipality_matches(url, municipality):
+    try:
+        listing(url)
+    except ValueError:
+        return False
+    city = urlsplit(url).path.strip('/').split('/')[1:3]
+    return municipality in CITY_PATHS.get('/'.join(city), ())
+
+
 def index_page(url):
     u=urlsplit(url);base=urlunsplit((u.scheme,u.netloc,u.path,'',''))
     q=parse_qs(u.query)
@@ -21,6 +34,12 @@ def index_page(url):
     page=int(q.get('page',['1'])[0])
     if not 1<=page<=40:raise ValueError('SUUMO page ceiling exceeded')
     return page
+
+def index_municipalities(url):
+    index_page(url)
+    city = urlsplit(url).path.strip('/').split('/', 1)[1]
+    return CITY_PATHS[city]
+
 
 def parse_index(html,url):
     current=index_page(url);root=tree(html);nodes=list(root.walk())

@@ -18,6 +18,7 @@ from .models import ContentPermission, Property
 from .locations import LOCATION_DISPLAY_FIELDS, reviewed_location
 from .storage import load_state
 from .sources import SOURCES, valid_property_number, allowed_listing_origin
+from .portal_scope import JOETSU_SCOPE_VERSION, SOURCE_MUNICIPALITIES
 
 SOURCE = 'myoko_akiya_bank'
 PROPERTY_COLUMNS = tuple(f.name for f in fields(Property) if f.name not in ('source_agency_name', 'source_website'))
@@ -92,12 +93,23 @@ def history_covers_transition(old, prop, events):
 
 
 def _count(connection, source_key=SOURCE):
-    duplicate_gate = " AND NOT p.portal_duplicate_review_pending AND p.municipality IN ('Myoko','Shinano Town')" if source_key in {'suumo','rakusumu'} else ''
+    portal_gate = ''
+    args = (source_key, source_key)
+    if source_key in SOURCE_MUNICIPALITIES:
+        portal_gate = """ AND NOT p.portal_duplicate_review_pending AND (
+            (p.municipality='Myoko' AND p.address ~ '^(〒?[0-9]{3}-[0-9]{4}[[:space:]]*)?(新潟県)?妙高市')
+            OR (p.municipality='Shinano Town' AND p.address ~ '^(〒?[0-9]{3}-[0-9]{4}[[:space:]]*)?(長野県)?(上水内郡)?信濃町')
+            OR (p.municipality='Joetsu' AND s.crawl_config ? 'joetsu_alerts_since'
+                AND p.source_facts->>'portal_scope_version'=%s AND p.last_seen_at=p.last_checked_at
+                AND p.address ~ '^(〒?[0-9]{3}-[0-9]{4}[[:space:]]*)?(新潟県)?上越市'
+                AND (p.source_key='rakusumu' OR p.original_listing_url ~ '^https://suumo[.]jp/(chukoikkodate|ikkodate)/niigata/sc_joetsu/'))
+        )"""
+        args += (JOETSU_SCOPE_VERSION,)
     return connection.execute("""SELECT
         (SELECT count(*) FROM crawler.properties WHERE source_key=%s) AS internal_properties,
         (SELECT count(*) FROM crawler.properties p JOIN crawler.sources s USING(source_key)
          WHERE p.source_key=%s AND NOT s.synthetic AND crawler.source_customer_eligible(
-             p.source_key,p.listing_status,p.availability_status,p.source_status_ja,p.transaction_type,p.property_type)"""+duplicate_gate+""" ) AS customer_properties""", (source_key,source_key)).fetchone()
+             p.source_key,p.listing_status,p.availability_status,p.source_status_ja,p.transaction_type,p.property_type)"""+portal_gate+""" ) AS customer_properties""", args).fetchone()
 
 
 def _apply(connection, properties, events, checked_at, snapshot, *, complete=False, warnings=(), source_key=SOURCE, records_extracted=None):

@@ -20,10 +20,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.source == 'portals' && '["suumo","rakusumu"]' || github.event_name == 'workflow_dispatch' && inputs.source != 'all' && inputs.source != '' && format('["{0}"]', inputs.source) || '["myoko_akiya_bank","shinano_akiya_bank","joetsu_akiya_bank","iizuna_akiya_bank","suumo","rakusumu"]') }}
+        source: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.source != 'all' && inputs.source != '' && format('["{0}"]', inputs.source) || '["myoko_akiya_bank","shinano_akiya_bank","joetsu_akiya_bank","iizuna_akiya_bank","portals"]') }}
     name: Crawl ${{ matrix.source }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: ${{ matrix.source == 'portals' && 40 || (matrix.source == 'suumo' || matrix.source == 'rakusumu') && 20 || 10 }}
     defaults:
       run:
         working-directory: crawler
@@ -35,13 +35,14 @@ jobs:
       - name: Install crawler
         run: python -m pip install '.[database]'
       - name: Configure verified TLS certificate
+        id: configure
         env:
           MYOKO_DATABASE_URL: ${{ secrets.MYOKO_CRAWLER_DATABASE_URL }}
           MYOKO_SUPABASE_PROJECT_REF: ${{ secrets.MYOKO_SUPABASE_PROJECT_REF }}
           MYOKO_SUPABASE_PROJECT_NAME: Myoko Property Finder
-          MYOKO_DB_CA_CERT: ${{ secrets.MYOKO_DB_CA_CERT }}
           MYOKO_USER_AGENT: 'MyokoPropertyCrawler/1.0 (+https://love-live-myoko.com; info@myokoworks.com)'
           MYOKO_TRANSLATION_PROVIDER: disabled
+          MYOKO_DB_CA_CERT: ${{ secrets.MYOKO_DB_CA_CERT }}
         run: |
           umask 077
           python - <<'PYTHON'
@@ -56,6 +57,7 @@ jobs:
               output.write('MYOKO_DB_SSLROOTCERT=' + str(cert) + '\n')
           PYTHON
       - name: Run database-backed daily crawler
+        if: matrix.source != 'portals'
         env:
           MYOKO_DATABASE_URL: ${{ secrets.MYOKO_CRAWLER_DATABASE_URL }}
           MYOKO_SUPABASE_PROJECT_REF: ${{ secrets.MYOKO_SUPABASE_PROJECT_REF }}
@@ -63,6 +65,29 @@ jobs:
           MYOKO_USER_AGENT: 'MyokoPropertyCrawler/1.0 (+https://love-live-myoko.com; info@myokoworks.com)'
           MYOKO_TRANSLATION_PROVIDER: disabled
         run: python -m myoko_property_crawler.daily --source "${{ matrix.source }}"
+
+      - name: Crawl SUUMO
+        if: matrix.source == 'portals'
+        timeout-minutes: 19
+        env:
+          MYOKO_DATABASE_URL: ${{ secrets.MYOKO_CRAWLER_DATABASE_URL }}
+          MYOKO_SUPABASE_PROJECT_REF: ${{ secrets.MYOKO_SUPABASE_PROJECT_REF }}
+          MYOKO_SUPABASE_PROJECT_NAME: Myoko Property Finder
+          MYOKO_USER_AGENT: 'MyokoPropertyCrawler/1.0 (+https://love-live-myoko.com; info@myokoworks.com)'
+          MYOKO_TRANSLATION_PROVIDER: disabled
+        run: python -m myoko_property_crawler.daily --source suumo
+      - name: Crawl Rakusumu
+        # Check cross-portal duplicates against the latest SUUMO snapshot.
+        # An ordinary SUUMO failure still allows the independent Rakusumu crawl.
+        if: ${{ !cancelled() && matrix.source == 'portals' && steps.configure.outcome == 'success' }}
+        timeout-minutes: 19
+        env:
+          MYOKO_DATABASE_URL: ${{ secrets.MYOKO_CRAWLER_DATABASE_URL }}
+          MYOKO_SUPABASE_PROJECT_REF: ${{ secrets.MYOKO_SUPABASE_PROJECT_REF }}
+          MYOKO_SUPABASE_PROJECT_NAME: Myoko Property Finder
+          MYOKO_USER_AGENT: 'MyokoPropertyCrawler/1.0 (+https://love-live-myoko.com; info@myokoworks.com)'
+          MYOKO_TRANSLATION_PROVIDER: disabled
+        run: python -m myoko_property_crawler.daily --source rakusumu
 
   property-alerts:
     name: Send daily Premium property alerts

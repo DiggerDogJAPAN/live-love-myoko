@@ -9,8 +9,9 @@ from .adapters import suumo,rakusumu
 from .adapters.base import CrawlBatch
 from .changes import reconcile,State
 from dataclasses import replace
-from .portal_scope import APPROVED_MUNICIPALITIES,SCOPE_VERSION
-from .adapters.portal_common import geographic_scope
+from .portal_scope import SOURCE_MUNICIPALITIES, JOETSU_SCOPE_VERSION, joetsu_refreshed
+from .adapters.portal_common import UnverifiedPortalAddress, geographic_scope
+from .models import AvailabilityStatus, ListingStatus
 from .live import HTMLClient,LiveResult
 
 ADAPTERS={'suumo':suumo,'rakusumu':rakusumu}
@@ -52,8 +53,12 @@ class PortalClient(HTMLClient):
 
 def crawl_portal(state,*,source,client=None):
     adapter=ADAPTERS[source];client=client or PortalClient(source);client.start()
-    checked=datetime.now(timezone.utc);cards={};initial=[];summary={'archive_records':0,'land_excluded':0,'outside_coverage':0,'detail_records':0,'excluded_by_portal_scope':0}
+    supported = SOURCE_MUNICIPALITIES[source]
+    index_coverage = set()
+    checked=datetime.now(timezone.utc);cards={};card_coverage={};initial=[];summary={'archive_records':0,'land_excluded':0,'outside_coverage':0,'detail_records':0,'excluded_by_portal_scope':0,'unverified_joetsu_addresses':0}
     for index in adapter.INDEXES:
+        index_municipalities = adapter.index_municipalities(index)
+        index_coverage.update(supported & index_municipalities)
         first=adapter.parse_index(client.fetch(index),index);initial.append((index,first))
         total=first.total;pending=set(range(1,max(first.pages)+1));visited=set();seen=set()
         while pending:
@@ -66,34 +71,80 @@ def crawl_portal(state,*,source,client=None):
                 seen.add(card.identifier)
                 if card.kind=='land':summary['land_excluded']+=1;continue
                 municipality,certainty,_=geographic_scope(card.address)
-                if certainty=='verified' and municipality not in APPROVED_MUNICIPALITIES:
-                    summary['excluded_by_portal_scope']+=1;continue
+                if certainty == 'verified':
+                    if municipality not in supported:
+                        summary['excluded_by_portal_scope'] += 1
+                        continue
+                    if municipality not in index_municipalities:
+                        raise ValueError('Portal card municipality conflicts with its index')
                 if card.identifier in cards and cards[card.identifier]!=card:raise ValueError('Conflicting portal identity across categories')
                 cards[card.identifier]=card
+                card_coverage[card.identifier] = card_coverage.get(card.identifier, index_municipalities) & index_municipalities
             visited.add(number);pending.update(set(range(1,max(page.pages)+1))-visited)
             if len(visited)+len(pending)>50 or len(cards)>600:raise ValueError('Portal request ceiling exceeded')
         if len(seen)!=total or visited!=set(range(1,max(visited)+1)):raise ValueError('Incomplete portal pagination')
         summary['archive_records']+=total
-    props=[]
+    props = []
+    unverified = set()
     for card in cards.values():
-        prop=adapter.parse_detail(card,client.detail(card),checked)
-        summary['detail_records']+=1
+        html = client.detail(card)
+        summary['detail_records'] += 1
+        try:
+            prop = adapter.parse_detail(card, html, checked)
+        except UnverifiedPortalAddress:
+            if source != 'rakusumu' or card_coverage[card.identifier] != {'Joetsu'}:
+                raise
+            # The exact city filter and source ID are known, but the portal
+            # publishes some unverified or transliterated property addresses.
+            unverified.add(card.identifier)
+            summary['unverified_joetsu_addresses'] += 1
+            continue
         if prop is None:summary['outside_coverage']+=1
-        elif prop.municipality not in APPROVED_MUNICIPALITIES:summary['excluded_by_portal_scope']+=1
-        else:props.append(prop)
+        elif prop.municipality not in supported:summary['excluded_by_portal_scope']+=1
+        elif prop.municipality not in card_coverage[card.identifier]:
+            raise ValueError('Portal detail municipality conflicts with its index')
+        elif source == 'suumo' and not suumo.listing_municipality_matches(prop.original_listing_url, prop.municipality):
+            raise ValueError('SUUMO listing URL conflicts with the verified property municipality')
+        else:
+            props.append(prop)
     for url,first in initial:
         if adapter.parse_index(client.fetch(url),url)!=first:raise ValueError('Portal index changed during detail acquisition')
     if not props:raise ValueError('Empty covered portal inventory requires review')
-    previous={p.source_property_id for p in state.properties if p.source_key==source and p.municipality in APPROVED_MUNICIPALITIES and p.listing_status.value=='active'}
-    if previous and len(previous-{p.source_property_id for p in props})/len(previous)>.25:raise ValueError('Portal disappearance exceeds 25%; no writes applied')
-    props=tuple(replace(p,source_facts={**p.source_facts,'portal_scope_version':SCOPE_VERSION,'feed_summary':json.dumps(summary,sort_keys=True)}) for p in props)
-    warnings=tuple(p.source_property_id+': unknown status or residential classification' for p in props if p.availability_status.value=='unknown')
-    # Narrowing collection scope is not evidence of disappearance. Preserve old
-    # Joetsu/Iizuna rows and their original timestamps/price history exactly.
-    archived=tuple(p for p in state.properties if p.source_key==source and p.municipality not in APPROVED_MUNICIPALITIES)
+    for municipality in sorted(index_coverage):
+        observed = {p.source_property_id for p in props if p.municipality == municipality}
+        previous = {p.source_property_id for p in state.properties
+                    if p.source_key == source and p.municipality == municipality
+                    and p.listing_status == ListingStatus.ACTIVE
+                    and (municipality != 'Joetsu' or joetsu_refreshed(p))}
+        if (municipality == 'Joetsu' and not observed and not previous):
+            raise ValueError('Empty initial Joetsu portal inventory requires review')
+        if previous and len(previous - observed) / len(previous) > .25:
+            raise ValueError(f'{municipality} portal disappearance exceeds 25%; no writes applied')
+    feed_summary = json.dumps(summary, sort_keys=True)
+    props = tuple(replace(p, source_facts={**p.source_facts,
+        'portal_scope_version': JOETSU_SCOPE_VERSION if p.municipality == 'Joetsu' else '2026-10-29-myoko-shinano',
+        'feed_summary': feed_summary}) for p in props)
+    warnings = tuple(p.source_property_id + ': unknown status or residential classification'
+                     for p in props if p.availability_status == AvailabilityStatus.UNKNOWN)
+    warnings += tuple(identifier + ': Joetsu property address unverified; withheld'
+                      for identifier in sorted(unverified))
+    # A matching historical listing was observed, but its current geography
+    # could not be verified. Retain its facts and put availability under review.
+    quarantined = tuple(replace(p, listing_status=ListingStatus.ACTIVE,
+                                availability_status=AvailabilityStatus.UNKNOWN,
+                                source_status_ja='所在地確認中', last_checked_at=checked)
+                        for p in state.properties if p.source_key == source
+                        and p.municipality == 'Joetsu' and p.source_property_id in unverified
+                        and p.listing_status not in {ListingStatus.SOLD, ListingStatus.WITHDRAWN})
+    # Only the fully checked indices can establish absence. Preserve other rows,
+    # while matching refreshed listings back to their original source IDs.
+    observed_ids = {p.source_property_id for p in props}
+    archived = tuple(p for p in state.properties if p.source_key == source
+                     and p.municipality not in index_coverage
+                     and p.source_property_id not in observed_ids)
     archived_ids={p.identity for p in archived}
     scoped=replace(state,properties=tuple(p for p in state.properties if p.identity not in archived_ids))
-    result=reconcile(scoped,CrawlBatch(source,checked,props,True))
+    result=reconcile(scoped,CrawlBatch(source,checked,props+quarantined,True))
     result=replace(result,state=replace(result.state,properties=result.state.properties+archived))
     return LiveResult(result,True,warnings,len(props))
 
