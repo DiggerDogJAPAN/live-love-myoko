@@ -686,9 +686,9 @@ test('Rakusumu photographs require the exact agency/listing identity, G photogra
     assert(customerProperty({ ...rakusumuRow, original_pdf_url: rakusumuRow.original_pdf_url!.replace('/detail/', '/fdetail/') })!.thumbnail);
 });
 
-test('Portal projection excludes Joetsu/Iizuna, unsafe or mismatched source URLs, rentals, land and unavailable records', () => {
+test('Portal projection excludes Iizuna, unsafe or mismatched source URLs, rentals, land and unavailable records', () => {
     for (const source of [suumoRow, rakusumuRow]) {
-        for (const municipality of ['Joetsu', 'Iizuna Town', null]) assert.equal(customerProperty({ ...source, municipality }), null);
+        for (const municipality of ['Iizuna Town', null]) assert.equal(customerProperty({ ...source, municipality }), null);
         for (const transaction_type of ['rent', null]) assert.equal(customerProperty({ ...source, transaction_type }), null);
         for (const property_type of ['land', 'lodge', 'commercial', null]) assert.equal(customerProperty({ ...source, property_type }), null);
         for (const availability_status of ['under_negotiation', 'sold', 'unknown']) assert.equal(customerProperty({ ...source, availability_status }), null);
@@ -721,4 +721,23 @@ test('Municipal and portal Myoko locations share every previously reviewed area 
     assert.equal(unknown.locationNeedsReview, true);
     assert.equal(propertyLocation({ ...customerProperty(suumoRow)!, areaJa: '中央町' }), 'Myoko (Suginosawa)');
     assert.equal(propertyLocation({ ...customerProperty(suumoRow)!, regionEn: 'Arai', regionJa: '新井' }), 'Myoko Kogen (Suginosawa)');
+});
+
+test('Joetsu filter includes both reviewed portal links and identity-matched photographs', () => {
+    const joetsuUrl = suumoRow.original_pdf_url!.replace('sc_myoko','sc_joetsu');
+    for (const source of [
+        {...suumoRow,original_pdf_url:joetsuUrl},
+        {...suumoRow,original_pdf_url:joetsuUrl.replace('/chukoikkodate/','/ikkodate/')},
+        rakusumuRow,
+    ]) {
+        const approved = {...source,municipality:'Joetsu'};
+        const property = customerProperty(approved)!;
+        assert.equal(property.thumbnail?.src,source.thumbnail_url);
+        assert.equal(property.originalListingUrl,source.original_pdf_url);
+        assert.equal(property.sourceName,source.source_attribution.slice(8));
+        assert.deepEqual(searchProperties([property,customerProperty(suumoRow)!],{...initialFilters,municipality:'Joetsu'}),[property]);
+        assert.equal(customerProperty({...approved,thumbnail_url:source.thumbnail_url!.replace(/900001|90000001/g,'800001')})!.thumbnail,null);
+    }
+    assert.equal(customerProperty({...suumoRow,municipality:'Joetsu'}),null);
+    assert.equal(customerProperty({...rakusumuRow,municipality:'Joetsu',original_pdf_url:rakusumuRow.original_pdf_url!.replace('/detail/','/fdetail/')}),null);
 });

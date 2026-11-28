@@ -57,9 +57,9 @@ test('Finder calls direct authenticated RPC and preserves listing projection, im
     t.mock.method(globalThis,'fetch',async(input:string,init:RequestInit)=>{
         const url=String(input);calls.push(url);
         if(url==='/api/auth/supabase-access')return Response.json(bridge);
-        assert.equal(url,bridge.supabaseOrigin+'/rest/v1/rpc/finder_properties');assert.equal(init.credentials,'omit');assert.equal(init.cache,'no-store');assert.equal(init.body,'{}');
+        assert.equal(url,bridge.supabaseOrigin+'/rest/v1/rpc/finder_properties_page');assert.equal(init.credentials,'omit');assert.equal(init.cache,'no-store');assert.deepEqual(JSON.parse(String(init.body)),{p_after:null,p_limit:100});
         assert.equal(new Headers(init.headers).get('Authorization'),'Bearer '+bridge.accessToken);
-        return Response.json({rows:[row,{...row,listing_id:sid,asking_price_jpy:2500000}],count:2});
+        return Response.json({rows:[row,{...row,listing_id:sid,asking_price_jpy:2500000}],count:2,nextCursor:null});
     });
     const properties=await fetchFinderProperties();assert.equal(properties.length,2);assert.equal(properties[0].title,'Property in Myoko Kogen (Taguchi)');assert.equal(properties[0].thumbnail?.src,row.thumbnail_url);assert.equal(properties[0].originalListingUrl,row.original_pdf_url);
     assert.equal(searchProperties(properties,{...initialFilters,maxPrice:'2000000'}).length,1);assert.equal(searchProperties(properties,{...initialFilters,area:'Myoko Kogen (Taguchi)'}).length,2);
@@ -72,3 +72,43 @@ test('Finder transport fails closed on denied, malformed, oversized and mismatch
     t.mock.method(globalThis,'fetch',async(input:string)=>String(input).startsWith('/api/')?Response.json(bridge):Response.json({message:'active_membership_required'},{status:403}));
     await assert.rejects(fetchFinderProperties(),/active_membership_required/);
 });
+
+const inventory = Array.from({length:512}, (_, i) => ({
+    ...row, listing_id: '00000000-0000-4000-8000-' + String(i + 1).padStart(12,'0'),
+    asking_price_jpy: 512-i,
+}));
+
+test('Finder follows five cursors, stops on null and sorts the complete 512 listings', async t => {
+    let offset = 0;
+    const signal = new AbortController().signal;
+    t.mock.method(globalThis,'fetch',async (url:string, init:RequestInit) => {
+        if (url.startsWith('/api/')) return Response.json(bridge);
+        assert.equal(init.signal,signal);
+        assert.deepEqual(JSON.parse(String(init.body)),{p_after:inventory[offset-1]?.listing_id ?? null,p_limit:100});
+        const rows = inventory.slice(offset,offset+100);
+        assert(rows.length);
+        offset += rows.length;
+        return Response.json({rows,count:rows.length,nextCursor:offset < inventory.length ? rows.at(-1)!.listing_id : null});
+    });
+    const properties = await fetchFinderProperties(signal);
+    assert.equal(properties.length,512);
+    assert.deepEqual(searchProperties(properties,initialFilters).map(p=>p.askingPriceJpy),inventory.map(p=>p.asking_price_jpy).reverse());
+});
+
+for (const failure of ['repeated cursor','duplicate terminal row','failed page']) {
+    test('Finder rejects the entire load after a ' + failure, async t => {
+        let pages = 0;
+        const first = inventory.slice(0,100);
+        const cursor = first[99].listing_id;
+        t.mock.method(globalThis,'fetch',async (url:string) => {
+            if (url.startsWith('/api/')) return Response.json(bridge);
+            if (++pages === 1) return Response.json({rows:first,count:100,nextCursor:cursor});
+            assert.equal(pages,2);
+            if (failure === 'failed page') return Response.json({message:'directory_unavailable'},{status:503});
+            if (failure === 'duplicate terminal row') return Response.json({rows:[first[99]],count:1,nextCursor:null});
+            return Response.json({rows:inventory.slice(100,200),count:100,nextCursor:cursor});
+        });
+        await assert.rejects(fetchFinderProperties(),/directory_unavailable/);
+        assert.equal(pages,2);
+    });
+}

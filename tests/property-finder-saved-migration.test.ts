@@ -548,7 +548,7 @@ test('Joetsu portal migration gates freshness, paginates over 500 and preserves 
     try {
         await assert.rejects(db.exec(migration), /Both Joetsu portal feeds must complete a fresh verified crawl/);
     } finally { await db.exec('ROLLBACK; SET SESSION AUTHORIZATION fixture_superuser; RESET ROLE'); }
-    assert.equal((await db.query("SELECT to_regprocedure('public.finder_properties_page(uuid,integer)') AS installed")).rows[0].installed, null);
+    assert.equal((await db.query<{installed: string | null}>("SELECT to_regprocedure('public.finder_properties_page(uuid,integer)') AS installed")).rows[0].installed, null);
     await db.exec("UPDATE crawler.crawl_runs SET status='complete' WHERE source_key='rakusumu'");
     const before = await db.query("SELECT md5(string_agg(to_jsonb(p)::text,',' ORDER BY id)) AS hash FROM crawler.properties p");
     const roles = await db.query('SELECT * FROM pg_auth_members ORDER BY roleid,member,grantor');

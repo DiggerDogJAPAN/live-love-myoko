@@ -8,15 +8,16 @@ const PORTAL_SOURCES = ['SUUMO', 'Rakusumu'];
 
 /** Public listing identity and approved geography, independent of image permission. */
 function portalListingIdentifier(sourceName: string, listing: string | null, municipality: string | null): string | null {
-    if (!listing || !['Myoko', 'Shinano Town'].includes(municipality || '')) return null;
+    if (!listing || !['Myoko', 'Joetsu', 'Shinano Town'].includes(municipality || '')) return null;
     try {
         const url = new URL(listing);
         if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash) return null;
         if (sourceName === 'SUUMO' && url.hostname === 'suumo.jp') {
-            const match = /^\/(?:chukoikkodate|ikkodate)\/(niigata\/sc_myoko|nagano\/sc_kamiminochigun)\/nc_([0-9]+)\/$/.exec(url.pathname);
-            return match && match[1] === (municipality === 'Myoko' ? 'niigata/sc_myoko' : 'nagano/sc_kamiminochigun') ? match[2] : null;
+            const match = /^\/(?:chukoikkodate|ikkodate)\/(niigata\/sc_(?:myoko|joetsu)|nagano\/sc_kamiminochigun)\/nc_([0-9]+)\/$/.exec(url.pathname);
+            return match && match[1] === (municipality === 'Myoko' ? 'niigata/sc_myoko' : municipality === 'Joetsu' ? 'niigata/sc_joetsu' : 'nagano/sc_kamiminochigun') ? match[2] : null;
         }
-        if (sourceName === 'Rakusumu' && municipality === 'Myoko' && url.hostname === 'www.rakusumu.com') {
+        if (sourceName === 'Rakusumu' && municipality !== 'Shinano Town' && url.hostname === 'www.rakusumu.com') {
+            if (municipality === 'Joetsu' && !url.pathname.startsWith('/sale/detail/')) return null;
             return /^\/sale\/(?:fdetail|detail)\/([0-9]{5}-[0-9]{6})$/.exec(url.pathname)?.[1] || null;
         }
     } catch { /* Malformed links cannot establish permitted image identity. */ }

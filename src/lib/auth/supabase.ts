@@ -11,7 +11,7 @@ const safeErrors = new Set(['saved_access_denied', 'saved_rate_limited', 'saved_
 /** Reuse the cookie session for each operation; never persist/cache a bearer or
  * refresh token in browser storage. All listing data travels directly over HTTPS
  * to narrow Supabase RPCs, which derive ownership and permission from the JWT. */
-export type SupabaseRpcName = 'finder_saved_ids' | 'finder_saved_page' | 'finder_save_property' | 'finder_remove_saved_property' | 'finder_properties' | 'finder_alert_preferences' | 'finder_set_alert_preferences'
+export type SupabaseRpcName = 'finder_saved_ids' | 'finder_saved_page' | 'finder_save_property' | 'finder_remove_saved_property' | 'finder_properties_page' | 'finder_alert_preferences' | 'finder_set_alert_preferences'
     | 'finder_privacy_requests' | 'finder_privacy_submit' | 'finder_privacy_admin_requests' | 'finder_privacy_admin_update' | 'finder_privacy_admin_export' | 'finder_privacy_admin_delete_account';
 export async function supabaseRpc(name: SupabaseRpcName, body: object = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
     const run = async () => {
