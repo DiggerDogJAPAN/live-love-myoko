@@ -1,7 +1,8 @@
 """Rakusumu scoped Niigata house-sale pages, retaining exact agency/listing IDs."""
 import re
 from urllib.parse import urlsplit,urljoin,parse_qs,urlencode
-from .portal_common import tree,text,fields,Card,Page,price,normalize,photo
+from .portal_common import tree,text,fields,Card,Page,price,normalize,photo,area
+from ..normalize import clean_text
 SOURCE='rakusumu';BASE='https://www.rakusumu.com'
 AREA_CODES = {'15217': 'Myoko', '15222': 'Joetsu'}
 
@@ -75,6 +76,26 @@ def parse_index(html,url):
     if len({c.identifier for c in cards})!=len(cards):raise ValueError('Duplicate Rakusumu card')
     return Page(tuple(cards),total,tuple(sorted(pages)))
 
+_SQUARE_METRES = r'[0-9,]+(?:\.[0-9]+)?\s*m\s*2'
+_TOTAL_FLOOR_AREA = re.compile(
+    rf'(?<!\w)(?:合\s*計|総計|計|延べ?床面積|総床面積)\s*[:=]?\s*({_SQUARE_METRES})', re.I)
+_INDIVIDUAL_FLOOR_AREA = re.compile(
+    rf'(?:[0-9]+|[一二三四五六七八九十]+)\s*階(?:部分)?\s*[:=]?\s*{_SQUARE_METRES}', re.I)
+
+
+def building_floor_area(raw):
+    """Use Rakusumu's stated total when the field itemizes floors."""
+    value = clean_text(raw or '')
+    if '~' in value or '〜' in value:
+        return None
+    totals = _TOTAL_FLOOR_AREA.findall(value)
+    if totals:
+        return area(totals[0]) if len(totals) == 1 else None
+    if len(re.findall(_SQUARE_METRES, value, re.I)) == 1 and not _INDIVIDUAL_FLOOR_AREA.search(value):
+        return area(value)
+    return None
+
+
 def parse_detail(card,html,checked):
     root=tree(html);nodes=list(root.walk());facts=fields(root)
     if facts.get('物件コード')!=card.identifier:raise ValueError('Rakusumu detail identity mismatch')
@@ -89,4 +110,5 @@ def parse_detail(card,html,checked):
     if card.label:labels.append(card.label)
     labels=list(dict.fromkeys(labels))
     label=labels[0] if len(labels)==1 else ' / '.join(labels) or None
-    return normalize(SOURCE,replace(card,title=title),facts,checked,label=label)
+    return normalize(SOURCE, replace(card, title=title), facts, checked, label=label,
+                     building_area_parser=building_floor_area)

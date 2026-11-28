@@ -138,7 +138,7 @@ class UnverifiedPortalAddress(ValueError):
     """The identified detail page did not establish a covered municipality."""
 
 
-def normalize(source,card,values,checked,thumbnail=None,label=None):
+def normalize(source,card,values,checked,thumbnail=None,label=None,*,building_area_parser=area):
     from ..sources import SOURCES
     address=(values.get('物件所在地') if source=='rakusumu' else values.get('所在地')) or values.get('住所') or card.address
     address=re.sub(r'\s*\[.*$', '',address or '').strip() or None
@@ -155,7 +155,8 @@ def normalize(source,card,values,checked,thumbnail=None,label=None):
     if card.price is not None and asking is not None and asking!=card.price:raise ValueError('Index/detail price conflict')
     status=label if label is not None else card.label
     publication,available=availability(status)
-    building=area(values.get('建物面積'));kind=values.get('物件種別','')
+    building = building_area_parser(values.get('建物面積'))
+    kind = values.get('物件種別', '')
     # House category is established by scoped index/detail URL; mixed-use labels
     # override it. A floor area or explicit structure/layout is positive evidence.
     forbidden=re.search(r'売土地|貸家|賃貸|店舗|事務所|工場|倉庫|収益|ペンション|旅館',kind+' '+card.title)

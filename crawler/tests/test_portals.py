@@ -57,6 +57,45 @@ class PortalTests(TestCase):
             self.assertTrue(valid_property_number(a.SOURCE,p.source_property_id));self.assertEqual(Property.from_dict(p.to_dict()),p)
             self.assertIsNone(p.description_ja);self.assertIn('農地法',p.source_facts['備考'])
             self.assertNotIn('agency_original_ja',customer_property(p))
+    def test_rakusumu_detail_uses_published_total_and_preserves_floor_breakdown(self):
+        observed = '1階 95.63㎡／2階 108.66㎡／3階 66.34㎡／計 270.63㎡／81.86坪'
+        prop = self.property(rakusumu, 建物面積=observed)
+        self.assertEqual(prop.building_area_sqm, Decimal('270.63'))
+        self.assertEqual(prop.source_facts['建物面積'], observed)
+        self.assertEqual(prop.land_area_sqm, Decimal('234.56'))
+        self.assertEqual(prop.asking_price_jpy, 1000000)
+
+    def test_rakusumu_building_area_distinguishes_totals_and_incomplete_breakdowns(self):
+        for printed, expected in (
+            ('１階 ９５．６３㎡／合計：２７０．６３ｍ²', Decimal('270.63')),
+            ('1階 87.77㎡／計 87.77㎡', Decimal('87.77')),
+            ('延べ床面積 123.45㎡（登記）', Decimal('123.45')),
+            ('123.45m<sup>2</sup>（登記）', Decimal('123.45')),
+            ('1階 95.63㎡', None),
+            ('1階 95.63㎡／2階 108.66㎡', None),
+            ('計 100㎡／計 150㎡', None),
+            ('100㎡～120㎡', None),
+        ):
+            with self.subTest(printed=printed):
+                self.assertEqual(self.property(rakusumu, 建物面積=printed).building_area_sqm, expected)
+
+    def test_rakusumu_area_correction_updates_duplicate_review_without_price_or_discovery_changes(self):
+        first = self.property(rakusumu, 建物面積='95.63㎡')
+        competing = replace(self.property(), building_area_sqm=Decimal('270.63'))
+        self.assertFalse(candidates(first, (competing,)))
+        observed = D + timedelta(days=1)
+        fixed = replace(self.property(rakusumu, 建物面積='1階 95.63㎡／計 270.63㎡'),
+                        first_discovered_at=observed, last_checked_at=observed)
+        result = reconcile(State((first,)), CrawlBatch('rakusumu', observed, (fixed,), True))
+        corrected, = annotate(result.state.properties, (competing,))
+        self.assertEqual(corrected.source_facts['duplicate_review_pending'], 'true')
+        self.assertEqual(corrected.identity, first.identity)
+        self.assertEqual(corrected.first_discovered_at, first.first_discovered_at)
+        self.assertEqual(corrected.listing_status, first.listing_status)
+        self.assertEqual(result.discovered, 0)
+        self.assertEqual(result.status_changes, 0)
+        self.assertEqual(result.price_changes, ())
+
     def test_only_covered_residential_sales(self):
         for a in (suumo,rakusumu):
             self.assertIsNone(self.property(a,address='新潟県長岡市月岡1'))
