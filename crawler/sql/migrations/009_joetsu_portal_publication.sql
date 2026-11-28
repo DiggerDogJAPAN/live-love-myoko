@@ -35,9 +35,11 @@ ALTER POLICY portal_duplicate_review_gate ON crawler.properties USING (
     NOT portal_duplicate_review_pending AND (
         source_key NOT IN ('suumo','rakusumu')
         OR (municipality='Myoko'
-            AND address ~ '^(〒?[0-9]{3}-[0-9]{4}[[:space:]]*)?(新潟県)?妙高市')
-        OR (municipality='Shinano Town'
-            AND address ~ '^(〒?[0-9]{3}-[0-9]{4}[[:space:]]*)?(長野県)?(上水内郡)?信濃町')
+            AND address ~ '^(〒?[0-9]{3}-[0-9]{4}[[:space:]]*)?(新潟県)?妙高市'
+            AND (source_key='rakusumu' OR original_listing_url ~ '^https://suumo[.]jp/(chukoikkodate|ikkodate)/niigata/sc_myoko/'))
+        OR (municipality='Shinano Town' AND source_key='suumo'
+            AND address ~ '^(〒?[0-9]{3}-[0-9]{4}[[:space:]]*)?(長野県)?(上水内郡)?信濃町'
+            AND original_listing_url ~ '^https://suumo[.]jp/(chukoikkodate|ikkodate)/nagano/sc_kamiminochigun/')
         OR (municipality='Joetsu'
             AND address ~ '^(〒?[0-9]{3}-[0-9]{4}[[:space:]]*)?(新潟県)?上越市'
             AND (source_key='rakusumu' OR original_listing_url ~ '^https://suumo[.]jp/(chukoikkodate|ikkodate)/niigata/sc_joetsu/')

@@ -97,8 +97,11 @@ def _count(connection, source_key=SOURCE):
     args = (source_key, source_key)
     if source_key in SOURCE_MUNICIPALITIES:
         portal_gate = """ AND NOT p.portal_duplicate_review_pending AND (
-            (p.municipality='Myoko' AND p.address ~ '^(〒?[0-9]{3}-[0-9]{4}[[:space:]]*)?(新潟県)?妙高市')
-            OR (p.municipality='Shinano Town' AND p.address ~ '^(〒?[0-9]{3}-[0-9]{4}[[:space:]]*)?(長野県)?(上水内郡)?信濃町')
+            (p.municipality='Myoko' AND p.address ~ '^(〒?[0-9]{3}-[0-9]{4}[[:space:]]*)?(新潟県)?妙高市'
+                AND (p.source_key='rakusumu' OR p.original_listing_url ~ '^https://suumo[.]jp/(chukoikkodate|ikkodate)/niigata/sc_myoko/'))
+            OR (p.municipality='Shinano Town' AND p.source_key='suumo'
+                AND p.address ~ '^(〒?[0-9]{3}-[0-9]{4}[[:space:]]*)?(長野県)?(上水内郡)?信濃町'
+                AND p.original_listing_url ~ '^https://suumo[.]jp/(chukoikkodate|ikkodate)/nagano/sc_kamiminochigun/')
             OR (p.municipality='Joetsu' AND s.crawl_config ? 'joetsu_alerts_since'
                 AND p.source_facts->>'portal_scope_version'=%s AND p.last_seen_at=p.last_checked_at
                 AND p.address ~ '^(〒?[0-9]{3}-[0-9]{4}[[:space:]]*)?(新潟県)?上越市'
