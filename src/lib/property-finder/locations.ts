@@ -67,12 +67,16 @@ const filterNames = new Map([...names].map(([municipality, map]) => [municipalit
 export function filterNeighbourhood(municipality: string | null, value: string): string {
     return filterNames.get(locationMunicipality(municipality) || '')?.get(nameKey(value))?.name || value.trim();
 }
-for (const [name, japanese] of [
+for (const [name, japanese, ...aliases] of [
     ['Kubomatsubara', '窪松原'], ['Itsukaichi', '五日市'], ['Hiroshima', '広島'],
-]) add('Myoko', { name, japanese, area: 'Arai' }, [japanese]);
+    ['Shimomachi', '下町'], ['Suehirocho', '末広町', 'Suehirochou'], ['Tamachi', '田町'],
+]) add('Myoko', { name, japanese, area: 'Arai' }, [japanese, ...aliases]);
 
 // Japan Post romanized address register; see docs/property-finder-areas.md.
-const joetsuDistricts: readonly (readonly [string, string])[] = [
+const joetsuDistricts: readonly (readonly [string, string, ...string[]])[] = [
+    ['Yotsujimachi', '四辻町'], ['Shioyashinden', '塩屋新田'], ['Ebisuhama', '夷浜'],
+    ['Honcho', '本町', 'Honchou'], ['Matsumurashinden', '松村新田'],
+    ['Sakuracho', '桜町', 'Sakurachou'], ['Denen', '田園'], ['Kowamachi', '高和町', 'Kouwamachi'],
     ['Mitsuyacho', '三ツ屋町'],
     ['Mitsuhashi', '三ツ橋'],
     ['Sandashinden', '三田新田'],
@@ -147,7 +151,7 @@ const joetsuDistricts: readonly (readonly [string, string])[] = [
     ['Sakae district', '栄町'],
     ['Teramachi', '寺町'],
 ];
-for (const [name, japanese] of joetsuDistricts) add('Joetsu', { name, japanese }, [japanese]);
+for (const [name, japanese, ...aliases] of joetsuDistricts) add('Joetsu', { name, japanese }, [japanese, ...aliases]);
 
 export function reviewedLocation(municipality: string | null, value: string | null | undefined): ReviewedLocation | null {
     if (!value) return null;

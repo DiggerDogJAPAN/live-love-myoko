@@ -134,3 +134,28 @@ test('Joetsu display aliases deduplicate without rewriting original option keys 
     assert.equal(propertyLocation(property('東雲町', 'SUUMO', 'Joetsu')), 'Joetsu (Touncho)');
     assert.equal(propertyLocation(property('東雲町')), 'Arai (Shinonomecho)');
 });
+
+test('New Myoko and Joetsu postal names share one option across source spellings', () => {
+    const groups = [
+        ['Myoko', 'Arai', '下町', 'Shimomachi'], ['Myoko', 'Arai', '末広町', 'Suehirocho', 'Suehirochou'],
+        ['Myoko', 'Arai', '田町', 'Tamachi'], ['Joetsu', 'Joetsu', '四辻町', 'Yotsujimachi'],
+        ['Joetsu', 'Joetsu', '塩屋新田', 'Shioyashinden'], ['Joetsu', 'Joetsu', '夷浜', 'Ebisuhama'],
+        ['Joetsu', 'Joetsu', '本町', 'Honcho', 'Honchou'], ['Joetsu', 'Joetsu', '松村新田', 'Matsumurashinden'],
+        ['Joetsu', 'Joetsu', '桜町', 'Sakuracho', 'Sakurachou'], ['Joetsu', 'Joetsu', '田園', 'Denen'],
+        ['Joetsu', 'Joetsu', '高和町', 'Kowamachi', 'Kouwamachi'],
+    ];
+    const records = groups.flatMap(([municipality, , ja, en, ...aliases]) => [
+        {...property(ja, 'Myoko Akiya Bank', municipality), regionEn: 'Arai'},
+        ...[ja, en, ...aliases].map(name => property(name, 'SUUMO', municipality, ja)),
+    ]);
+    const options = locationOptions(records);
+    assert.deepEqual(options.map(o => o.label), groups.map(([,area,,en]) => `${area} (${en})`).sort((a,b) => a.localeCompare(b)));
+    for (const [municipality, area, ja, en, ...aliases] of groups) {
+        const label = `${area} (${en})`;
+        for (const selection of [label, `${municipality} (${ja})`, options.find(o => o.label === label)!.value]) {
+            const matches = searchProperties(records, {...initialFilters, area: selection});
+            assert.equal(matches.length, 3 + aliases.length);
+            assert(matches.every(p => propertyLocation(p) === label && propertyTitle(p) === 'Property in ' + label));
+        }
+    }
+});
