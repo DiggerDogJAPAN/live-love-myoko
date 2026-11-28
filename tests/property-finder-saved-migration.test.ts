@@ -506,3 +506,96 @@ test('An ambiguous outcome beyond the provider idempotency window requires revie
     assert.equal((await rpc('finder_alert_preferences')).deliveryNeedsReview,true);
     await newAlert(uuid(30006)); assert.equal(await alertWorker('finder_alert_claim'),null,'uncertain delivery blocks a fresh potentially duplicate batch');
 });
+
+test('Joetsu portal migration gates freshness, paginates over 500 and preserves legacy search, saves and alerts', async () => {
+    await db.exec(`
+        ALTER TABLE crawler.sources ADD COLUMN enabled boolean DEFAULT true,
+            ADD COLUMN permissions jsonb DEFAULT '{"factual_collection":true,"commercial_display":true}',
+            ADD COLUMN crawl_config jsonb NOT NULL DEFAULT '{}',
+            ADD COLUMN last_successful_check_at timestamptz, ADD COLUMN last_complete_check_at timestamptz;
+        ALTER TABLE crawler.properties ADD COLUMN address text, ADD COLUMN source_facts jsonb, ADD COLUMN last_seen_at timestamptz;
+        CREATE TABLE crawler.crawl_runs(source_key text, status text, summary jsonb);
+    `);
+    await db.exec('ALTER TABLE crawler.crawl_runs OWNER TO postgres');
+    const checked = 'now()-interval \'1 minute\'';
+    await db.exec(`
+        INSERT INTO crawler.sources(source_key,agency_name,synthetic,last_successful_check_at,last_complete_check_at)
+        VALUES ('suumo','SUUMO',false,${checked},${checked}),('rakusumu','Rakusumu',false,${checked},${checked});
+        INSERT INTO crawler.crawl_runs
+        SELECT source_key,'complete',jsonb_build_object('input','validated_html_index','source_observed_at',last_complete_check_at)
+        FROM crawler.sources WHERE source_key IN ('suumo','rakusumu');
+        INSERT INTO crawler.properties(
+            id,source_key,municipality,address,listing_status,availability_status,original_listing_url,
+            first_discovered_at,last_checked_at,last_seen_at,property_type,transaction_type,source_facts)
+        SELECT ('00000000-0000-4000-8000-'||lpad((50000+i)::text,12,'0'))::uuid, s.source_key,'Joetsu','新潟県上越市高田1',
+            'active','active',CASE WHEN s.source_key='suumo' THEN 'https://suumo.jp/chukoikkodate/niigata/sc_joetsu/nc_'||i||'/'
+            ELSE 'https://www.rakusumu.com/sale/detail/'||i END,
+            now()-interval '1 hour',s.last_complete_check_at,s.last_complete_check_at,'house','sale',
+            '{"portal_scope_version":"2026-11-28-joetsu"}'
+        FROM generate_series(1,505) AS g(i) JOIN crawler.sources s
+          ON s.source_key=CASE WHEN i%2=0 THEN 'suumo' ELSE 'rakusumu' END;
+        UPDATE crawler.properties SET source_facts='{}' WHERE id='${uuid(50001)}';
+        UPDATE crawler.properties SET address='新潟県長岡市上越市通り1' WHERE id='${uuid(50002)}';
+        UPDATE crawler.properties SET portal_duplicate_review_pending=true WHERE id='${uuid(50003)}';
+        UPDATE crawler.properties SET availability_status='under_negotiation' WHERE id='${uuid(50004)}';
+        UPDATE crawler.properties SET last_seen_at=last_checked_at-interval '1 day' WHERE id='${uuid(50005)}';
+        UPDATE finder_security.alert_preferences SET enabled=true, areas=ARRAY['joetsu'],
+            area_since=jsonb_build_object('joetsu',now()-interval '3 days') WHERE user_id='${admin}';
+    `);
+    const migration = readFileSync('crawler/sql/migrations/009_joetsu_portal_publication.sql','utf8');
+    await db.exec("UPDATE crawler.crawl_runs SET status='failed' WHERE source_key='rakusumu'");
+    await db.exec('SET SESSION AUTHORIZATION postgres; RESET ROLE');
+    try {
+        await assert.rejects(db.exec(migration), /Both Joetsu portal feeds must complete a fresh verified crawl/);
+    } finally { await db.exec('ROLLBACK; SET SESSION AUTHORIZATION fixture_superuser; RESET ROLE'); }
+    assert.equal((await db.query("SELECT to_regprocedure('public.finder_properties_page(uuid,integer)') AS installed")).rows[0].installed, null);
+    await db.exec("UPDATE crawler.crawl_runs SET status='complete' WHERE source_key='rakusumu'");
+    const before = await db.query("SELECT md5(string_agg(to_jsonb(p)::text,',' ORDER BY id)) AS hash FROM crawler.properties p");
+    const roles = await db.query('SELECT * FROM pg_auth_members ORDER BY roleid,member,grantor');
+    await db.exec('SET SESSION AUTHORIZATION postgres; RESET ROLE');
+    try { await db.exec(migration); }
+    catch (error) { await db.exec('ROLLBACK'); throw error; }
+    finally { await db.exec('SET SESSION AUTHORIZATION fixture_superuser; RESET ROLE'); }
+    assert.deepEqual((await db.query("SELECT md5(string_agg(to_jsonb(p)::text,',' ORDER BY id)) AS hash FROM crawler.properties p")).rows, before.rows);
+    assert.deepEqual((await db.query('SELECT * FROM pg_auth_members ORDER BY roleid,member,grantor')).rows, roles.rows);
+
+    type Row = { listing_id: string; municipality: string; source_attribution: string };
+    const legacy = (await rpc('finder_properties')).rows as Row[];
+    assert(legacy.some(row => row.listing_id === listing));
+    assert(!legacy.some(row => row.listing_id >= uuid(50001)));
+    const pageRows: Row[] = [];
+    let cursor: string | null = null;
+    do {
+        const page = await rpc('finder_properties_page',[cursor,100]);
+        const rows = page.rows as Row[];
+        assert.equal(rows.length,page.count);
+        assert(rows.length > 0 && rows.length <= 100);
+        if (cursor) assert(rows[0].listing_id > cursor);
+        cursor = page.nextCursor as string | null;
+        if (cursor) assert.equal(cursor,rows.at(-1)?.listing_id);
+        pageRows.push(...rows);
+    } while (cursor);
+    assert(pageRows.length > 500);
+    assert.equal(new Set(pageRows.map(r=>r.listing_id)).size,pageRows.length);
+    assert.equal(pageRows.filter(r=>r.listing_id >= uuid(50001)).length, 500);
+    for (let i=1;i<=5;i++) assert(!pageRows.some(r=>r.listing_id === uuid(50000+i)));
+    assert(!JSON.stringify(pageRows).includes('source_facts'));
+    await assert.rejects(rpc('finder_properties_page',[null,201]),/invalid_page/);
+    await assert.rejects(rpc('finder_properties_page',[null,100],claimsFor(unpaid)),/active_membership_required/);
+    await assert.rejects(rpc('finder_properties_page',[null,100],{},'anon'),/permission denied/);
+    await db.exec('UPDATE finder_security.saved_api_settings SET customer_access_enabled=true');
+    try {
+        const paidPage = await rpc('finder_properties_page',[uuid(50000),100],claimsFor(basic));
+        assert.equal((paidPage.rows as Row[])[0].municipality,'Joetsu');
+        await resetRpcLimits();
+        await rpc('finder_save_property',[uuid(50006)],claimsFor(premium));
+        assert((await rpc('finder_saved_ids',[],claimsFor(premium))).ids instanceof Array);
+    } finally { await db.exec('UPDATE finder_security.saved_api_settings SET customer_access_enabled=false'); }
+
+    const alerts = await db.query<{candidate:Row[]}>('SELECT finder_security.alert_candidates($1,false) AS candidate',[admin]);
+    assert.deepEqual(alerts.rows[0].candidate, [], 'activation and historical listings do not enter alert delivery');
+    await db.exec(`SELECT pg_sleep(0.01); UPDATE crawler.properties SET first_discovered_at=clock_timestamp()
+        WHERE id='${uuid(50006)}';`);
+    const freshAlerts = await db.query<{candidate:Row[]}>('SELECT finder_security.alert_candidates($1,false) AS candidate',[admin]);
+    assert.deepEqual(freshAlerts.rows[0].candidate.map(r=>r.listing_id),[uuid(50006)]);
+});
