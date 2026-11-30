@@ -1,4 +1,5 @@
 """Original synthetic fixtures, never copied portal HTML or photographs."""
+from urllib.error import HTTPError, URLError
 from unittest import TestCase
 from unittest.mock import Mock,patch
 from dataclasses import replace
@@ -46,6 +47,34 @@ def index(adapter,identifiers,total=None,pages=(1,2)):
 class PortalTests(TestCase):
     def setUp(self):
         p=patch('socket.create_connection',side_effect=AssertionError('No network in fixture tests'));p.start();self.addCleanup(p.stop)
+    @patch('myoko_property_crawler.portal_live.time.sleep')
+    @patch('myoko_property_crawler.live.HTMLClient._read')
+    def test_timeout_retry_is_paced_and_bounded(self, read, sleep):
+        client = PortalClient('rakusumu')
+        client.delay = 8
+        url = rakusumu.INDEXES[0]
+        read.side_effect = [TimeoutError(), 'html', URLError(TimeoutError()), 'html', TimeoutError()]
+        for _ in range(2):
+            self.assertEqual(client._read(url, 1000, 'text/html'), 'html')
+        with self.assertRaisesRegex(ValueError, 'attempt 1'):
+            client._read(url, 1000, 'text/html')
+        self.assertEqual(read.call_count, 5)
+        self.assertEqual([args.args for args in sleep.call_args_list], [(8,), (8,)])
+
+    @patch('myoko_property_crawler.portal_live.time.sleep')
+    @patch('myoko_property_crawler.live.HTMLClient._read')
+    def test_persistent_timeout_or_source_refusal_stops_crawl(self, read, sleep):
+        client = PortalClient('rakusumu')
+        read.side_effect = TimeoutError()
+        with self.assertRaisesRegex(ValueError, 'attempt 2'):
+            client.start()
+        for status in (403, 429):
+            read.side_effect = HTTPError(client.robots, status, 'denied', {}, None)
+            with self.assertRaises(HTTPError):
+                client.start()
+        self.assertEqual(read.call_count, 4)
+        sleep.assert_called_once()
+
     def property(self,adapter=suumo,**kw):
         c=card(adapter);return adapter.parse_detail(c,detail(adapter,c.identifier,**kw),D)
     def test_source_scoped_ids_and_normalized_facts(self):

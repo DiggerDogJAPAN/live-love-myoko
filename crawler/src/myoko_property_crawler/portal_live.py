@@ -1,9 +1,10 @@
 """Bounded robots-aware source acquisition; no media or private endpoints."""
 from datetime import datetime,timezone
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit,urlunsplit,parse_qs,urlencode
 from urllib.robotparser import RobotFileParser
 import time,json,hashlib,argparse
+import sys
 from pathlib import Path
 from .adapters import suumo,rakusumu
 from .adapters.base import CrawlBatch
@@ -22,6 +23,23 @@ class PortalClient(HTMLClient):
     def __init__(self,source,**kw):
         super().__init__(**kw);self.source=source;self.adapter=ADAPTERS[source]
         self.robots=self.adapter.BASE+'/robots.txt';self.delay=1
+        self.timeout_retries_left = 2
+
+    def _read(self, url, limit, content_type):
+        # Retry only timed-out public GETs. Bound both the per-URL and crawl cost.
+        for attempt in (1, 2):
+            try:
+                return super()._read(url, limit, content_type)
+            except (TimeoutError, URLError) as error:
+                if not isinstance(getattr(error, 'reason', error), TimeoutError):
+                    raise
+                message = f'{self.source} GET timed out after {self.timeout:g}s on attempt {attempt}: {url}'
+                if attempt == 2 or self.timeout_retries_left == 0:
+                    raise ValueError(message) from error
+                print(message, file=sys.stderr, flush=True)
+                self.timeout_retries_left -= 1
+                time.sleep(max(self.delay, 5))
+
     def _allowed(self,url):
         if url==self.robots:return True
         try:self.adapter.index_page(url);return True
