@@ -119,7 +119,7 @@ def _status(raw: str) -> Tuple[ListingStatus, AvailabilityStatus]:
     if value in {"内覧受付終了", "内覧受付終了 viewing registration closed", "viewing registration closed",
                  "内覧受付一時中止", "内覧受付一時中止 applications temporarily closed", "applications temporarily closed"}:
         return ListingStatus.ACTIVE, AvailabilityStatus.VIEWINGS_CLOSED
-    if value in {"成約", "成約済", "成約済み", "売却済", "売却済み"}:
+    if value in {"成約", "成約済", "成約済み", "売却済", "売却済み", "sold out", "成約 sold out"}:
         return ListingStatus.SOLD, AvailabilityStatus.SOLD
     if value in {"取下げ", "取り下げ", "登録取消", "登録取り消し", "掲載終了", "募集終了"}:
         return ListingStatus.WITHDRAWN, AvailabilityStatus.WITHDRAWN
@@ -244,7 +244,8 @@ class MyokoAkiyaBankAdapter:
         status_text = rows[1].text()
         status, availability = _status(status_text)
         japanese_status = status_text
-        for english in ("Under negotiation", "Viewing Registration Closed", "Price Reduced", "NEW", "Applications Temporarily Closed"):
+        for english in ("Under negotiation", "Viewing Registration Closed", "Price Reduced", "NEW",
+                        "Applications Temporarily Closed", "Sold Out"):
             japanese_status = re.sub(re.escape(english), "", japanese_status, flags=re.IGNORECASE)
         japanese_status = clean_text(japanese_status) or None
         pdf_cells = [n for n in nodes if n.tag == "td" and n.has_class("pdf")]

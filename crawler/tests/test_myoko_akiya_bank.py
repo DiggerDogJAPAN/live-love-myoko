@@ -163,16 +163,38 @@ class MyokoAdapterTests(unittest.TestCase):
         self.assertIsNone(self.initial().properties[1].asking_price_jpy)
         self.assertIsNone(self.initial().properties[2].main_image_url)
 
-    def test_unknown_or_negated_status_rejected(self):
-        self.change('>NEW</td>', '>未成約・要確認</td>')
-        with self.assertRaises(ValueError):
-            self.initial()
+    def parse_status(self, label):
+        html = (self.directory / "initial.html").read_text(encoding="utf-8")
+        return self.adapter.parse_html(html.replace(">NEW</td>", f">{label}</td>"), DAY_ONE, complete=True)
 
-    def test_explicit_sold_is_preserved(self):
-        self.change('>NEW</td>', '>成約済</td>')
-        prop = self.initial().properties[0]
-        self.assertEqual(prop.listing_status, ListingStatus.SOLD)
-        self.assertEqual(prop.availability_status, AvailabilityStatus.SOLD)
+    def test_unknown_or_negated_status_rejected(self):
+        for label in ("Not Sold Out", "未成約 Sold Out", "未成約・要確認", "要確認"):
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "Unrecognized listing status"):
+                self.parse_status(label)
+
+    def test_sold_out_status_and_observation(self):
+        for label, japanese, raw in (
+            ("Sold Out", None, "Sold Out"),
+            ("成約 Sold Out", "成約", "成約 Sold Out"),
+            ("  成約<br>  sOlD\t OuT  ", "成約", "成約 sOlD OuT"),
+        ):
+            with self.subTest(label=label):
+                result = self.parse_status(label)
+                prop = result.batch.properties[0]
+                self.assertEqual(prop.listing_status, ListingStatus.SOLD)
+                self.assertEqual(prop.availability_status, AvailabilityStatus.SOLD)
+                self.assertEqual(prop.source_status_ja, japanese)
+                self.assertEqual(result.observations[0]["raw_status"], raw)
+
+    def test_explicit_japanese_sold_labels_are_preserved(self):
+        for label in ("成約", "成約済", "成約済み", "売却済", "売却済み"):
+            with self.subTest(label=label):
+                result = self.parse_status(label)
+                prop = result.batch.properties[0]
+                self.assertEqual(prop.listing_status, ListingStatus.SOLD)
+                self.assertEqual(prop.availability_status, AvailabilityStatus.SOLD)
+                self.assertEqual(prop.source_status_ja, label)
+                self.assertEqual(result.observations[0]["raw_status"], label)
 
     def test_error_truncation_and_missing_boundary_fail_closed(self):
         path = self.directory / "initial.html"
