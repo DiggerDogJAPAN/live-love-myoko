@@ -3,6 +3,9 @@ from dataclasses import dataclass,replace
 from datetime import datetime,timezone
 from pathlib import Path
 import json,re,time
+import socket
+import ssl
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
 from .adapters.iizuna_akiya_bank import SOURCE,MUNICIPAL_INDEX,RAKUEN_INDEX,listing_url,rakuen_page,parse_municipal_index,parse_rakuen_index,parse_detail,deduplicate_feeds,normalized_address
@@ -14,7 +17,41 @@ from .live import HTMLClient,LiveResult
 MUNICIPAL_FACTS_APPROVED=True  # User confirmed factual collection/display permission on 2026-10-28.
 ROBOTS={'www.town.iizuna.nagano.jp':'https://www.town.iizuna.nagano.jp/robots.txt','rakuen-akiya.jp':'https://rakuen-akiya.jp/robots.txt'}
 
+class IizunaRequestError(URLError):
+    """Only approved hosts and fixed labels may reach the daily run summary."""
+
+    def __init__(self, url, error):
+        host = urlsplit(url).hostname
+        if host not in ROBOTS:
+            host = 'unknown'
+        if url in ROBOTS.values():
+            stage = 'robots'
+        elif url == MUNICIPAL_INDEX or '/housesearch/' in url:
+            stage = 'index'
+        else:
+            stage = 'detail'
+        reason = error.reason if isinstance(error, URLError) else error
+        categories = (
+            (socket.gaierror, 'DNS'),
+            (ssl.SSLCertVerificationError, 'certificate'),
+            (ssl.SSLError, 'TLS'),
+            ((TimeoutError, socket.timeout), 'timeout'),
+            (ConnectionResetError, 'connection reset'),
+            (ConnectionRefusedError, 'connection refused'),
+        )
+        label = next((name for kind, name in categories if isinstance(reason, kind)), 'other')
+        super().__init__(f'Source network/TLS request failed [{host} {stage}, {label}]')
+
+
 class IizunaClient(HTMLClient):
+    def _read(self, url, limit, content_type):
+        try:
+            return super()._read(url, limit, content_type)
+        except HTTPError:
+            raise  # Preserve status handling, including refusals and rate limits.
+        except OSError as error:  # Includes URLError as well as direct socket errors.
+            raise IizunaRequestError(url, error) from None
+
     def _allowed(self,url):
         if url in ROBOTS.values() or url==MUNICIPAL_INDEX:return True
         try:

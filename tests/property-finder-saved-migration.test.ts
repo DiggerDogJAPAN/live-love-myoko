@@ -599,3 +599,154 @@ test('Joetsu portal migration gates freshness, paginates over 500 and preserves 
     const freshAlerts = await db.query<{candidate:Row[]}>('SELECT finder_security.alert_candidates($1,false) AS candidate',[admin]);
     assert.deepEqual(freshAlerts.rows[0].candidate.map(r=>r.listing_id),[uuid(50006)]);
 });
+
+// Exercise the same service RPCs used by the worker, entirely in PGlite.
+const feeds = ['myoko_akiya_bank','joetsu_akiya_bank','shinano_akiya_bank','iizuna_akiya_bank','suumo','rakusumu'];
+const [myoko,joetsu,shinano,iizuna,suumo,rakusumu] = feeds;
+const sourceListing = (source: string) => uuid(60000 + feeds.indexOf(source));
+async function windowFor(keys: string[], attempt='200:1') {
+    const receipts=Object.fromEntries(keys.map(key=>[key,{sha256:'a'.repeat(64),reviewed:[key+'-1']}]));
+    await db.query(`INSERT INTO crawler.alert_window(singleton,attempt,receipts,expires_at)
+        VALUES(true,$1,$2,clock_timestamp()+interval '15 minutes') ON CONFLICT(singleton)
+        DO UPDATE SET attempt=excluded.attempt,receipts=excluded.receipts,expires_at=excluded.expires_at`,
+        [attempt,JSON.stringify(receipts)]);
+}
+async function expectFeeds(keys: string[]) {
+    const {rows}=await db.query<{items:{listing_id:string}[]}>(
+        'SELECT finder_security.alert_candidates($1,false) AS items',[premium]);
+    assert.deepEqual(rows[0].items.map(p=>p.listing_id).sort(),keys.map(sourceListing).sort());
+}
+
+test('Source window migration denies clients and defaults closed, even with valid existing inventory',async()=>{
+    await db.exec(`ALTER TABLE crawler.properties ADD COLUMN source_property_id text;
+        ALTER TABLE crawler.crawl_runs ADD COLUMN id uuid DEFAULT gen_random_uuid(),
+            ADD COLUMN started_at timestamptz, ADD COLUMN finished_at timestamptz, ADD COLUMN checked_at timestamptz,
+            ADD COLUMN snapshot_sha256 text, ADD COLUMN idempotency_key text,
+            ADD COLUMN records_processed integer, ADD COLUMN records_extracted integer;
+        GRANT USAGE ON SCHEMA crawler TO crawler_writer;
+        GRANT SELECT ON crawler.sources,crawler.properties,crawler.crawl_runs TO crawler_writer;
+        CREATE POLICY sources_writer ON crawler.sources FOR SELECT TO crawler_writer USING(true);
+        SET SESSION AUTHORIZATION postgres; RESET ROLE;`);
+    try { await db.exec(readFileSync('crawler/sql/migrations/010_source_property_alerts.sql','utf8')); }
+    catch (error) { await db.exec('ROLLBACK'); throw error; }
+    finally { await db.exec('SET SESSION AUTHORIZATION fixture_superuser; RESET ROLE'); }
+    for(const role of ['authenticated','anon','service_role','crawler_customer_reader','property_finder_web_reader']){
+        const {rows}=await db.query(`SELECT has_table_privilege($1,'crawler.alert_window','SELECT,UPDATE,INSERT') AS access,
+            has_function_privilege($1,'crawler.verified_alert_sources(text)','EXECUTE') AS verify`,[role]);
+        assert.deepEqual(rows,[{access:false,verify:false}]);
+    }
+    await db.exec(`UPDATE finder_security.saved_api_settings SET customer_access_enabled=true;
+        UPDATE finder_security.alert_preferences SET enabled=(user_id='${premium}'),areas=ARRAY['myoko','joetsu','shinano','iizuna'],
+            enabled_since=now()-interval '1 day',area_since='{}';
+        INSERT INTO crawler.sources(source_key,agency_name,synthetic) VALUES
+            ('joetsu_akiya_bank','Joetsu City Akiya Bank',false),
+            ('shinano_akiya_bank','Shinano Town Akiya Bank',false),
+            ('iizuna_akiya_bank','Iizuna Town Akiya Bank',false);
+        UPDATE crawler.sources SET last_complete_check_at=now()-interval '2 minutes',
+            last_successful_check_at=now()-interval '2 minutes';`);
+    const hosts=['www.city.myoko.niigata.jp','joetsu-akiyabank.jp','shinanomachi-iju.jp',
+        'www.town.iizuna.nagano.jp','suumo.jp/chukoikkodate/niigata/sc_myoko','www.rakusumu.com/sale/detail'];
+    const towns=['Myoko','Joetsu','Shinano Town','Iizuna Town','Myoko','Myoko'];
+    for (const [i,source] of feeds.entries()) {
+        await db.query(`INSERT INTO crawler.properties(id,source_key,source_property_id,municipality,address,
+            listing_status,availability_status,original_listing_url,first_discovered_at,last_checked_at,last_seen_at,
+            property_type,transaction_type)
+            SELECT $1,source_key,source_key||'-1',$2,'新潟県妙高市田口1','active','active',$3,
+                last_complete_check_at,last_complete_check_at,last_complete_check_at,'house','sale'
+            FROM crawler.sources WHERE source_key=$4`,[sourceListing(source),towns[i],'https://'+hosts[i]+'/123',source]);
+    }
+    await db.exec(`INSERT INTO crawler.crawl_runs(source_key,status,summary,started_at,finished_at,checked_at,
+        snapshot_sha256,idempotency_key,records_processed,records_extracted)
+        SELECT s.source_key,'complete',jsonb_build_object('workflow_attempt','200:1','input','validated_html_index',
+            'source_observed_at',last_complete_check_at,'absence_inference',true),
+            now()-interval '1 minute',now(),now(),repeat('a',64),'json-sync:v1:'||repeat('a',64),
+            (SELECT count(*) FROM crawler.properties p WHERE p.source_key=s.source_key),1
+        FROM crawler.sources s WHERE NOT synthetic`);
+    await expectFeeds([]);
+    assert.equal(await alertWorker('finder_alert_claim'),null);
+    await db.exec('SET SESSION AUTHORIZATION crawler_writer; RESET ROLE');
+    try {
+        const verified=await db.query<{source_key:string}>("SELECT * FROM crawler.verified_alert_sources('200:1')");
+        assert.deepEqual(verified.rows.map(r=>r.source_key).sort(),[...feeds].sort());
+        await windowFor(feeds);
+    } finally { await db.exec('SET SESSION AUTHORIZATION fixture_superuser; RESET ROLE'); }
+    await expectFeeds(feeds);
+});
+
+test('Partial runs keep independent sources and withhold lower-priority listings by municipality',async()=>{
+    for (const [successful,expected] of [
+        [feeds,feeds],
+        [feeds.filter(s=>s!==iizuna),[myoko,joetsu,shinano,suumo,rakusumu]],
+        [[myoko,joetsu,shinano,suumo],[myoko,joetsu,shinano,suumo]],
+        [[myoko,joetsu,shinano,rakusumu],[myoko,joetsu,shinano]], // SUUMO comparison unavailable
+        [[joetsu,suumo,rakusumu],[joetsu]], // both portal listings are in Myoko
+        [[myoko,suumo,rakusumu],[myoko,suumo,rakusumu]], // missing unrelated banks
+        [[],[]],
+    ]) {
+        await windowFor(successful);
+        await expectFeeds(expected);
+    }
+    assert.equal(await alertWorker('finder_alert_claim'),null);
+});
+
+test('Wrong attempt, expired window, failed, superseded, partial and stale snapshots cannot authorize listings',async()=>{
+    await windowFor(feeds,'200:2'); await expectFeeds([]);
+    await windowFor(feeds);
+    await db.exec("UPDATE crawler.alert_window SET expires_at=now()-interval '1 second'");
+    await expectFeeds([]);
+    await windowFor(feeds);
+    for(const mutation of [
+        "UPDATE crawler.crawl_runs SET status='partial' WHERE source_key='suumo'",
+        "UPDATE crawler.crawl_runs SET status='failed' WHERE source_key='suumo'",
+        "UPDATE crawler.crawl_runs SET summary=summary-'absence_inference' WHERE source_key='suumo'",
+        "UPDATE crawler.crawl_runs SET records_processed=1 WHERE source_key='suumo'",
+        "UPDATE crawler.crawl_runs SET summary=summary||'{\"source_observed_at\":\"corrupt\"}' WHERE source_key='suumo'",
+        "UPDATE crawler.sources SET last_successful_check_at=now() WHERE source_key='suumo'",
+        "UPDATE crawler.alert_window SET receipts=jsonb_set(receipts,'{suumo,sha256}','\"mismatch\"')",
+        "INSERT INTO crawler.crawl_runs(source_key,started_at,status) VALUES('suumo',now(),'failed')",
+    ]) {
+        await db.exec('BEGIN; '+mutation);
+        try { await expectFeeds([myoko,joetsu,shinano,iizuna]); } finally { await db.exec('ROLLBACK'); }
+    }
+});
+
+test('Availability, opt-in, duplicate holds, actual sightings and final duplicate review still apply',async()=>{
+    for (const mutation of [
+        "UPDATE crawler.properties SET last_seen_at=now()-interval '3 hours' WHERE source_key='rakusumu'",
+        "UPDATE crawler.properties SET availability_status='under_negotiation' WHERE source_key='rakusumu'",
+        "UPDATE crawler.properties SET first_discovered_at=now()-interval '2 days' WHERE source_key='rakusumu'",
+        "UPDATE crawler.properties SET portal_duplicate_review_pending=true WHERE source_key='rakusumu'",
+        "UPDATE crawler.alert_window SET receipts=jsonb_set(receipts,'{rakusumu,reviewed}','[]')",
+    ]) {
+        await db.exec('BEGIN; '+mutation);
+        try { await expectFeeds([myoko,joetsu,shinano,iizuna,suumo]); } finally { await db.exec('ROLLBACK'); }
+    }
+    await windowFor([iizuna]);
+    await db.exec("UPDATE crawler.properties SET availability_status='unknown' WHERE source_key='iizuna_akiya_bank'");
+    assert.equal(await alertWorker('finder_alert_claim'),null);
+    await db.exec("UPDATE crawler.properties SET availability_status='active' WHERE source_key='iizuna_akiya_bank'");
+});
+
+test('Recheck a frozen batch before dispatch, then deduplicate repeated workflows and deferred discoveries',async()=>{
+    await windowFor([myoko,iizuna]);
+    const frozen=await alertWorker('finder_alert_claim'); assert(frozen);
+    await windowFor([myoko]);
+    assert.equal(await alertWorker('finder_alert_dispatch',[frozen.id,frozen.lease]),false);
+    const job=await alertWorker('finder_alert_claim'); assert(job);
+    assert.deepEqual((job.properties as {listing_id:string}[]).map(p=>p.listing_id),[sourceListing(myoko)]);
+    assert.equal(await alertWorker('finder_alert_dispatch',[job.id,job.lease]),true);
+    const receipt=[job.id,job.lease,'synthetic-provider-id',[sourceListing(myoko)]];
+    assert.equal(await alertWorker('finder_alert_complete',receipt),true);
+    assert.equal(await alertWorker('finder_alert_complete',receipt),true);
+    await windowFor([myoko,iizuna]);
+    await expectFeeds([iizuna]);
+    assert.equal(await alertWorker('finder_alert_claim'),null,'one email per Japan day');
+    await db.query("UPDATE finder_security.alert_deliveries SET japan_day=japan_day-1,accepted_day=accepted_day-1 WHERE id=$1",[job.id]);
+    const deferred=await alertWorker('finder_alert_claim'); assert(deferred);
+    assert.deepEqual((deferred.properties as {listing_id:string}[]).map(p=>p.listing_id),[sourceListing(iizuna)]);
+    assert.equal(await alertWorker('finder_alert_dispatch',[deferred.id,deferred.lease]),true);
+    await windowFor([myoko]);
+    assert.equal(await alertWorker('finder_alert_dispatch',[deferred.id,deferred.lease]),false);
+    assert.deepEqual((await db.query('SELECT status FROM finder_security.alert_deliveries WHERE id=$1',[deferred.id])).rows,
+                     [{status:'uncertain'}]);
+});

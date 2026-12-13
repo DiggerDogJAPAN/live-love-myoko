@@ -333,5 +333,6 @@ class JoetsuTests(TestCase):
         active='\n'.join(line for line in workflow.splitlines() if not line.lstrip().startswith('#'))
         self.assertIn('["myoko_akiya_bank","shinano_akiya_bank","joetsu_akiya_bank","iizuna_akiya_bank","portals"]',active)
         self.assertLess(active.index('--source suumo'), active.index('--source rakusumu'))
-        self.assertIn("needs.crawl.result == 'success'", active)
+        self.assertNotIn("needs.crawl.result == 'success'", active)
+        self.assertIn("!cancelled() && vars.FINDER_PROPERTY_ALERTS_ENABLED", active)
         self.assertIn("cron: '17 21 * * *'",active)

@@ -87,7 +87,17 @@ test('Ambiguous provider failures retain pending delivery; acknowledgement failu
     const response=await handleAlertsRequest(request('test'),env,deps(transport));assert.equal(response.status,503);
     assert.equal(fails[0].p_code,'provider_outcome_unknown');assert(!JSON.stringify(logs).includes('PRIVATE'));assert(!JSON.stringify(logs).includes(providerUser.email));assert(!JSON.stringify(logs).includes(env.RESEND_API_KEY!));
     const routes=JSON.parse(readFileSync('public/_routes.json','utf8'));assert(routes.include.includes('/api/property-alerts/*'));
-    const workflow=readFileSync('.github/workflows/myoko-crawler.yml','utf8');assert(workflow.includes('needs: crawl'));assert(workflow.includes("needs.crawl.result == 'success'"));assert(workflow.includes("inputs.source == 'all'"));
+    const workflow=readFileSync('.github/workflows/myoko-crawler.yml','utf8');
+    assert(workflow.includes('needs: crawl'));
+    assert(!workflow.includes("needs.crawl.result == 'success'"));
+    assert(workflow.includes("!cancelled() && vars.FINDER_PROPERTY_ALERTS_ENABLED == 'true'"));
+    assert(workflow.includes("github.event_name == 'schedule' || inputs.source == 'all'"));
+    assert(workflow.includes('actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs'));
+    assert(workflow.includes('MYOKO_WORKFLOW_ATTEMPT: ${{ github.run_id }}:${{ github.run_attempt }}'));
+    assert(workflow.includes("always() && steps.verify.outputs.ready == 'true'"));
+    const queue = workflow.split('name: Process protected daily notification queue')[1].split('- name:')[0];
+    assert(queue.includes("if: steps.verify.outputs.ready == 'true'"));
+    assert(!queue.includes('MYOKO_DATABASE_URL'));
 });
 
 test('Provider acceptance with a failed database acknowledgement retries the exact provider payload without losing pending properties',async()=>{

@@ -14,6 +14,8 @@ from myoko_property_crawler.changes import State,reconcile
 from myoko_property_crawler.adapters.base import CrawlBatch
 from myoko_property_crawler.customer import customer_properties,is_customer_eligible,customer_property
 from myoko_property_crawler.database import prepare_sync
+from myoko_property_crawler.daily import apply_live
+from myoko_property_crawler.db_connection import PreflightError
 from myoko_property_crawler.models import Property
 from myoko_property_crawler.sources import valid_property_number
 D=datetime(2026,10,29,tzinfo=timezone.utc)
@@ -175,6 +177,39 @@ class PortalTests(TestCase):
         self.assertEqual(len(result.reconciliation.state.properties),2)
         self.assertEqual(len(customer_properties(result.reconciliation.state.properties)),2)
         self.assertEqual(client.detail.call_count,2)
+    @patch('myoko_property_crawler.daily._apply')
+    def test_rakusumu_total_change_rejects_snapshot_before_details(self, apply):
+        base=rakusumu.INDEXES[0]
+        client=Mock()
+        client.fetch.side_effect=[index(rakusumu,['99999-900001'],2),
+                                  index(rakusumu,['99999-900002'],3)]
+        previous=self.property(rakusumu)
+        state=State((previous,))
+        with patch.object(rakusumu,'INDEXES',(base,)):
+            with self.assertRaisesRegex(PreflightError,
+                    r'Portal total changed during crawl .*Rakusumu Myoko category=3 page=2 initial=2 observed=3'):
+                apply_live(Mock(),state,client=client,source_key='rakusumu')
+        self.assertEqual([call.args[0] for call in client.fetch.call_args_list],
+                         [base,rakusumu.page_url(base,2)])
+        self.assertEqual(state.properties,(previous,))
+        client.detail.assert_not_called()
+        apply.assert_not_called()
+
+    @patch('myoko_property_crawler.daily._apply')
+    def test_rakusumu_same_count_index_replacement_still_fails_recheck(self, apply):
+        base=rakusumu.INDEXES[0]
+        client=Mock()
+        client.fetch.side_effect=[index(rakusumu,[identifier],pages=(1,))
+                                  for identifier in ('99999-900001','99999-900002')]
+        client.detail.return_value=detail(rakusumu,'99999-900001')
+        with patch.object(rakusumu,'INDEXES',(base,)):
+            with self.assertRaisesRegex(PreflightError,
+                    r'Portal index changed during detail acquisition .*Rakusumu Myoko category=3 page=1 initial=1 observed=1'):
+                apply_live(Mock(),State(),client=client,source_key='rakusumu')
+        client.detail.assert_called_once()
+        self.assertEqual(client.fetch.call_count,2)
+        apply.assert_not_called()
+
     def test_pagination_scope_and_duplicate_rejection(self):
         with self.assertRaises(ValueError):suumo.index_page('https://suumo.jp/jj/bukken/ichiran/JJ010FJ001/')
         with self.assertRaises(ValueError):rakusumu.index_page('https://www.rakusumu.com/sale/area/list/4')

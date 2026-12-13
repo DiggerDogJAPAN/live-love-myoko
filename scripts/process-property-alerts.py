@@ -1,4 +1,4 @@
-"""Run only after the complete successful daily ingestion matrix. No DB or email key."""
+"""Invoke the protected processor only during a verified Actions attempt."""
 import json
 import os
 import time

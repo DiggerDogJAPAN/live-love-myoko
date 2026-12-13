@@ -17,6 +17,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   crawl:
+    env:
+      MYOKO_WORKFLOW_ATTEMPT: ${{ github.run_id }}:${{ github.run_attempt }}
     strategy:
       fail-fast: false
       matrix:
@@ -92,8 +94,11 @@ jobs:
   property-alerts:
     name: Send daily Premium property alerts
     needs: crawl
-    # Never send on a partial/failed matrix or a one-source manual crawl.
-    if: ${{ needs.crawl.result == 'success' && vars.FINDER_PROPERTY_ALERTS_ENABLED == 'true' && (github.event_name == 'schedule' || inputs.source == 'all') }}
+    # An ordinary failure does not cancel independent sources. Never process a single-source dispatch.
+    if: ${{ !cancelled() && vars.FINDER_PROPERTY_ALERTS_ENABLED == 'true' && (github.event_name == 'schedule' || inputs.source == 'all') }}
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -101,7 +106,36 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Read source step outcomes for this attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+      - name: Install verified database client
+        run: python -m pip install './crawler[database]'
+      - name: Verify committed snapshots for this attempt
+        id: verify
+        env:
+          MYOKO_DATABASE_URL: ${{ secrets.MYOKO_CRAWLER_DATABASE_URL }}
+          MYOKO_SUPABASE_PROJECT_REF: ${{ secrets.MYOKO_SUPABASE_PROJECT_REF }}
+          MYOKO_SUPABASE_PROJECT_NAME: Myoko Property Finder
+          MYOKO_DB_CA_CERT: ${{ secrets.MYOKO_DB_CA_CERT }}
+        run: |
+          umask 077
+          export MYOKO_DB_SSLROOTCERT="$RUNNER_TEMP/myoko-db-ca.crt"
+          printf '%s\n' "$MYOKO_DB_CA_CERT" > "$MYOKO_DB_SSLROOTCERT"
+          python -m myoko_property_crawler.alert_sources open
       - name: Process protected daily notification queue
+        if: steps.verify.outputs.ready == 'true'
         env:
           FINDER_ALERTS_CRON_SECRET: ${{ secrets.FINDER_ALERTS_CRON_SECRET }}
         run: python scripts/process-property-alerts.py
+      - name: Close this attempt's alert window
+        if: ${{ always() && steps.verify.outputs.ready == 'true' }}
+        env:
+          MYOKO_DATABASE_URL: ${{ secrets.MYOKO_CRAWLER_DATABASE_URL }}
+          MYOKO_SUPABASE_PROJECT_REF: ${{ secrets.MYOKO_SUPABASE_PROJECT_REF }}
+          MYOKO_SUPABASE_PROJECT_NAME: Myoko Property Finder
+        run: |
+          export MYOKO_DB_SSLROOTCERT="$RUNNER_TEMP/myoko-db-ca.crt"
+          python -m myoko_property_crawler.alert_sources close

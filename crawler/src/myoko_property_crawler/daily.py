@@ -17,7 +17,7 @@ from .models import Property
 from .sources import SOURCES
 from .shinano_live import crawl_shinano, ShinanoClient
 from .joetsu_live import crawl_joetsu, JoetsuClient
-from .iizuna_live import crawl_iizuna, IizunaClient
+from .iizuna_live import crawl_iizuna, IizunaClient, IizunaRequestError
 from .portal_live import crawl_suumo, crawl_rakusumu, PortalClient
 
 
@@ -44,6 +44,8 @@ def apply_live(connection, state, *, client=None, source_key=SOURCE):
         raise PreflightError('Source validation failed: '+str(error)) from None
     except HTTPError as error:
         raise PreflightError('Source returned HTTP '+str(error.code)+'; no bypass attempted') from None
+    except IizunaRequestError as error:
+        raise PreflightError(error.reason) from None
     except URLError:
         raise PreflightError('Source network/TLS request failed') from None
     if not result.complete:

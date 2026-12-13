@@ -69,6 +69,14 @@ class PortalClient(HTMLClient):
         return self.fetch(url)
 
 
+def _index_change(message, source, url, initial, observed):
+    if source == 'rakusumu':
+        category, page, code = rakusumu.index_page(url)
+        message += (f' [Rakusumu {rakusumu.AREA_CODES[code]} category={category} page={page}'
+                    f' initial={initial.total} observed={observed.total}]')
+    return ValueError(message)
+
+
 def crawl_portal(state,*,source,client=None):
     adapter=ADAPTERS[source];client=client or PortalClient(source);client.start()
     supported = SOURCE_MUNICIPALITIES[source]
@@ -83,7 +91,8 @@ def crawl_portal(state,*,source,client=None):
             number=min(pending);pending.remove(number)
             url=(index if number==1 else (adapter.page_url(index,number) if source=='rakusumu' else index+'?page='+str(number)))
             page=first if number==1 else adapter.parse_index(client.fetch(url),url)
-            if page.total!=total:raise ValueError('Portal total changed during crawl')
+            if page.total != total:
+                raise _index_change('Portal total changed during crawl', source, url, first, page)
             for card in page.cards:
                 if card.identifier in seen:raise ValueError('Duplicate portal ID across pages')
                 seen.add(card.identifier)
@@ -126,7 +135,9 @@ def crawl_portal(state,*,source,client=None):
         else:
             props.append(prop)
     for url,first in initial:
-        if adapter.parse_index(client.fetch(url),url)!=first:raise ValueError('Portal index changed during detail acquisition')
+        current = adapter.parse_index(client.fetch(url), url)
+        if current != first:
+            raise _index_change('Portal index changed during detail acquisition', source, url, first, current)
     if not props:raise ValueError('Empty covered portal inventory requires review')
     for municipality in sorted(index_coverage):
         observed = {p.source_property_id for p in props if p.municipality == municipality}

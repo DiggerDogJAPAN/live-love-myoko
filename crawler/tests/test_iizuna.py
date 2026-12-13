@@ -1,6 +1,9 @@
 """Original synthetic components for the two Iizuna feeds; no network or DB writes."""
 from dataclasses import replace
 from pathlib import Path
+import socket
+import ssl
+from urllib.error import HTTPError, URLError
 from unittest import TestCase
 from unittest.mock import Mock,patch
 from myoko_property_crawler.adapters.iizuna_akiya_bank import (
@@ -63,6 +66,44 @@ class IizunaTests(TestCase):
  def crawl(self,state=State(),client=None,day=DAY_ONE):
   with patch('myoko_property_crawler.iizuna_live.datetime') as d:
    d.now.return_value=day;return crawl_iizuna(state,client=client or client_fixture()[0])
+
+ @patch('myoko_property_crawler.daily._apply')
+ @patch('myoko_property_crawler.live.HTMLClient._read')
+ def test_source_transport_failure_is_sanitized_and_never_applied(self, read, apply):
+  rules='User-agent: *\nAllow: /'
+  for reason,category in ((socket.gaierror('sensitive'),'DNS'),
+                          (ssl.SSLCertVerificationError('sensitive'),'certificate'),
+                          (ssl.SSLError('sensitive'),'TLS'),
+                          (TimeoutError('sensitive'),'timeout'),
+                          (ConnectionResetError('sensitive'),'connection reset'),
+                          ('https://user:sensitive@example.org/','other')):
+   with self.subTest(category=category):
+    read.reset_mock()
+    read.side_effect=[rules,URLError(reason)]
+    with self.assertRaises(PreflightError) as failure:
+     apply_live(Mock(),State(),client=IizunaClient(),source_key=SOURCE)
+    self.assertEqual(str(failure.exception),
+                     f'Source network/TLS request failed [rakuen-akiya.jp robots, {category}]')
+    self.assertEqual(read.call_count,2)
+    apply.assert_not_called()
+
+ @patch('myoko_property_crawler.iizuna_live.time.sleep')
+ @patch('myoko_property_crawler.daily._apply')
+ @patch('myoko_property_crawler.live.HTMLClient._read')
+ def test_detail_timeout_and_http_refusal_stop_without_retry(self, read, apply, sleep):
+  rules='User-agent: *\nAllow: /'
+  read.side_effect=[rules,rules,municipal_index(),TimeoutError('sensitive')]
+  with self.assertRaisesRegex(PreflightError,'www.town.iizuna.nagano.jp detail, timeout'):
+   apply_live(Mock(),State(),client=IizunaClient(),source_key=SOURCE)
+  self.assertEqual(read.call_count,4)
+  self.assertEqual(sleep.call_count,2)
+  for code in (403,429):
+   read.reset_mock()
+   read.side_effect=HTTPError(MUNICIPAL_INDEX,code,'denied',{},None)
+   with self.assertRaisesRegex(PreflightError,f'HTTP {code}; no bypass attempted'):
+    apply_live(Mock(),State(),client=IizunaClient(),source_key=SOURCE)
+   self.assertEqual(read.call_count,1)
+  apply.assert_not_called()
 
  def test_two_pages_dedup_and_private_content(self):
   client,data=client_fixture();result=self.crawl(client=client);props=result.reconciliation.state.properties

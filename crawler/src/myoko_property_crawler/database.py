@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from enum import Enum
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
@@ -241,6 +242,10 @@ def _apply(connection, properties, events, checked_at, snapshot, *, complete=Fal
         summary = {'inserted': inserted, 'updated': updated, 'price_events_added': price_events,
             'status_events_added': status_events, 'source_observed_at': checked_at.isoformat(),
             'absence_inference': complete, 'input': 'validated_html_index' if complete else 'reconciled_local_json'}
+        # Commit the Actions identity atomically with the validated snapshot.
+        attempt = os.getenv('MYOKO_WORKFLOW_ATTEMPT', '')
+        if complete and re.fullmatch(r'[1-9][0-9]*:[1-9][0-9]*', attempt):
+            summary['workflow_attempt'] = attempt
         if source_key in {'iizuna_akiya_bank','suumo','rakusumu'} and properties:
             current = next((p for p in properties if p.last_checked_at == checked_at and p.listing_status.value != 'not_found'), properties[0])
             summary['feed_summary'] = json.loads((current.source_facts or {}).get('feed_summary', '{}'))
